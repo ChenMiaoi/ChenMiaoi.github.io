@@ -59,6 +59,15 @@ a {
 	text-decoration: none;
 }
 
+body.orbital-site :where(h1, h2, h3, h4, h5, h6, p, ul, ol, dl, dd, figure) {
+	margin: 0;
+}
+
+body.orbital-site :where(ul, ol) {
+	list-style: none;
+	padding: 0;
+}
+
 img,
 svg {
 	display: block;

@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
 import test from "node:test";
-import matter from "gray-matter";
 import { parse } from "svelte/compiler";
+import { parseFrontmatter } from "./frontmatter.mjs";
 import {
 	localizeMetadata,
 	metadataSearchText,
@@ -55,7 +55,9 @@ test("every published directory entry has English, Traditional Chinese and Japan
 		for (const file of readdirSync(directory).filter(
 			(name) => name.endsWith(".md") && !name.endsWith(".en.md"),
 		)) {
-			const { data } = matter(readFileSync(new URL(file, directory), "utf8"));
+			const { data } = parseFrontmatter(
+				readFileSync(new URL(file, directory), "utf8"),
+			);
 			if (data.draft) continue;
 			for (const locale of ["en", "zh_TW", "ja"]) {
 				const translated = data.translations?.[locale];

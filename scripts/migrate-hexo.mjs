@@ -5,7 +5,7 @@
 // - leading H1 (duplicate of rendered title) + following hr stripped
 // - series slug derived from filename prefix (adjust in series config later)
 import { readdirSync, readFileSync, writeFileSync, mkdirSync } from "node:fs";
-import matter from "gray-matter";
+import { parseFrontmatter, stringifyFrontmatter } from "./frontmatter.mjs";
 
 const SRC = ".hexo-posts";
 const OUT = "src/content/posts";
@@ -43,7 +43,7 @@ for (const file of readdirSync(SRC)) {
 	const raw = readFileSync(`${SRC}/${file}`, "utf8")
 		.replace(/^﻿/, "")
 		.replace(/^(\r?\n)+/, "");
-	const { data, content } = matter(raw);
+	const { data, content } = parseFrontmatter(raw);
 	if (!data.title || !data.date) {
 		throw new Error(`${file}: frontmatter not parsed (missing title/date)`);
 	}
@@ -70,7 +70,7 @@ for (const file of readdirSync(SRC)) {
 	const series = SERIES_RULES.find(([prefix]) => file.startsWith(prefix));
 	if (series) fm.series = series[1];
 
-	writeFileSync(`${OUT}/${file}`, matter.stringify(body, fm));
+	writeFileSync(`${OUT}/${file}`, stringifyFrontmatter(body, fm));
 	migrated++;
 	console.log(
 		`${file} -> published=${fm.published} category=${fm.category}${fm.series ? ` series=${fm.series}` : ""}`,

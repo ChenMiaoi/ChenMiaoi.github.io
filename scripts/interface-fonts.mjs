@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 import { cp, mkdir, readFile, readdir, writeFile } from "node:fs/promises";
 import { dirname, join, resolve } from "node:path";
 import subsetFont from "subset-font";
-import matter from "gray-matter";
+import { parseFrontmatter } from "./frontmatter.mjs";
 import { transform } from "esbuild";
 import { buildReaderFragments } from "./reader-fragments.mjs";
 
@@ -46,7 +46,7 @@ export async function interfaceCharacters() {
 		sourceFiles.map(async (file) => {
 			const source = await readFile(file, "utf8");
 			if (!file.endsWith(".md")) return source;
-			const { data, content } = matter(source);
+			const { data, content } = parseFrontmatter(source);
 			const introduction =
 				content
 					.split(/\r?\n\s*\r?\n/)
