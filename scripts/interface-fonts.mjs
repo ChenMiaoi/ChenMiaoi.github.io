@@ -14,28 +14,14 @@ const cache = join(root, ".astro", "interface-fonts");
 const require = createRequire(import.meta.url);
 const packages = ["noto-sans-sc", "noto-serif-sc"];
 const styleGroups = {
-	base: ["tokens", "base", "shell"],
-	articles: ["articles"],
-	series: ["series"],
-	graph: ["map"],
-	code: ["source", "contribution-control", "contribution-reader"],
-	about: ["profile"],
+	base: ["yuzusoft-tokens", "yuzusoft-reset", "yuzusoft-engine"],
+	articles: [],
+	series: [],
+	graph: [],
+	code: [],
+	about: [],
 	reading: ["reader"],
-	shared: [
-		"icons",
-		"motion",
-		"welcome",
-		"i18n",
-		"theme",
-		"header",
-		"contribution-status",
-		"contribution-motion",
-		"interaction-motion",
-		"topic-colors",
-		"mission-console",
-		"console-surfaces",
-		"navigation-console",
-	],
+	shared: ["icons"],
 };
 
 async function files(directory) {
@@ -233,17 +219,28 @@ export default function interfaceFonts() {
 							{
 								name: "orbital-interface-fonts-dev",
 								configureServer(server) {
+									const stylesDirectory = join(
+										root,
+										"src",
+										"styles",
+										"orbital",
+									);
+									server.watcher.add(stylesDirectory);
+									server.watcher.on("change", async (changed) => {
+										if (!changed.startsWith(stylesDirectory)) return;
+										assets = await generate();
+										server.ws.send({ type: "full-reload" });
+									});
 									server.middlewares.use(async (request, response, next) => {
-										if (!request.url?.startsWith(`/_fonts/${assets.hash}/`))
-											return next();
-										const filename = request.url
-											.split("?")[0]
-											.slice(`/_fonts/${assets.hash}/`.length);
-										if (!/^(?:katex-fonts\/)?[\w.-]+$/.test(filename))
-											return next();
+										const match =
+											/^\/_fonts\/([0-9a-f]{16})\/((?:katex-fonts\/)?[\w.-]+)$/.exec(
+												request.url?.split("?")[0] ?? "",
+											);
+										if (!match) return next();
+										const [, requestedHash, filename] = match;
 										try {
 											const bytes = await readFile(
-												join(assets.directory, filename),
+												join(cache, requestedHash, filename),
 											);
 											response.setHeader(
 												"Content-Type",

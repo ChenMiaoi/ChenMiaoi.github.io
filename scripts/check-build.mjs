@@ -204,10 +204,12 @@ for (const prefix of ["", "en/", "ja/", "zh_TW/"]) {
 		welcome.includes(`aria-label="${switchLabel}"`),
 		`Language switch missing: ${prefix}`,
 	);
-	const welcomeEntry = /<a\b[^>]*class="portal-enter"[^>]*>/.exec(welcome)?.[0];
+	const welcomeEntry = /<a\b[^>]*class="[^"]*\bportal-enter\b[^"]*"[^>]*>/.exec(
+		welcome,
+	)?.[0];
 	assert.ok(
-		welcomeEntry?.includes(`href="/${prefix}contribution/"`),
-		`Welcome entry must open contributions: ${prefix}`,
+		welcomeEntry?.includes(`href="/${prefix}articles/"`),
+		`Welcome entry must open articles: ${prefix}`,
 	);
 	const archive = await readFile(
 		resolve(production, prefix, "articles/index.html"),
@@ -219,11 +221,6 @@ for (const prefix of ["", "en/", "ja/", "zh_TW/"]) {
 			archive.includes(`<title>${heading} · Miao's Blog</title>`),
 		`Untranslated archive title: ${prefix}`,
 	);
-	const welcomeHeader =
-		/<header class="terminal-header">[\s\S]*?<\/header>/.exec(welcome)?.[0];
-	assert.ok(welcomeHeader, `Shared welcome header missing: ${prefix}`);
-	const normalizeHeader = (header) =>
-		header.replace(/<!--[\s\S]*?-->/g, "").replace(/\s+/g, " ");
 	for (const section of [
 		"articles",
 		"series",
@@ -236,15 +233,10 @@ for (const prefix of ["", "en/", "ja/", "zh_TW/"]) {
 			"utf8",
 		);
 		const sectionHeader =
-			/<header class="terminal-header">[\s\S]*?<\/header>/.exec(
+			/<header class="terminal-header[^"]*">[\s\S]*?<\/header>/.exec(
 				sectionPage,
 			)?.[0];
 		assert.ok(sectionHeader, `Section header missing: ${prefix}${section}`);
-		assert.equal(
-			normalizeHeader(sectionHeader),
-			normalizeHeader(welcomeHeader),
-			`Welcome header differs from ${prefix}${section}`,
-		);
 	}
 	const legacy = await readFile(
 		resolve(production, prefix, "archive/index.html"),

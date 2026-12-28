@@ -1,473 +1,756 @@
 <script lang="ts">
-import { useTranslations } from "../../features/orbital/i18n/context";
-const { t } = useTranslations();
-import { tick } from "svelte";
-import { revealSequence } from "./motion";
-import { fly } from "svelte/transition";
-import TerminalIcon from "./TerminalIcon.svelte";
-import InteractionGlow from "./InteractionGlow.svelte";
-import { topicTone } from "../../features/orbital/topic-colors";
+import { onMount } from "svelte";
+import type { Locale } from "../../constants/locales";
 import type { ArchivePost, ArchiveSeries } from "./types";
+import { createTranslations } from "../../features/orbital/i18n";
+import { siteConfig } from "../../config";
+import {
+	HEROINE_CAST,
+	heroineForArticle,
+	heroineForSeries,
+} from "../../features/orbital/yuzusoft-cast";
+import { vnProgress } from "../../features/orbital/vn-progress";
+import YuzuFiligreeFrame from "../yuzusoft/YuzuFiligreeFrame.svelte";
+import TerminalIcon from "./TerminalIcon.svelte";
 
-export let posts: ArchivePost[];
-export let series: ArchiveSeries[];
-export let reducedMotion = false;
-export let onRead: (post: ArchivePost) => void;
-export let onBrowse: (slug: string) => void;
+interface Props {
+	lang: Locale;
+	posts: ArchivePost[];
+	series: ArchiveSeries[];
+	focusSeriesSlug?: string;
+	onOpenPost: (post: ArchivePost) => void;
+	onOpenSeries: (seriesSlug: string) => void;
+}
 
-type MapNode = {
+type FlowNode = {
 	id: string;
-	kind: "series" | "post";
-	title: string;
+	kind: "root" | "series" | "post";
 	label: string;
-	parent: string;
-	depth: number;
+	fullTitle: string;
+	kicker: string;
+	accent: string;
+	chibi: string;
 	x: number;
 	y: number;
 	w: number;
 	h: number;
-	cx: number;
-	cy: number;
-	above?: boolean;
-	leftLabel?: boolean;
-	collection?: ArchiveSeries;
+	parentId: string | null;
+	routeSlug: string;
 	post?: ArchivePost;
-	ordinal: number;
+	seriesEntry?: ArchiveSeries;
+	cleared?: boolean;
 };
-const shortTitle = (title: string) => title.split(/[：:]/)[0];
-const nodeTone = (node: MapNode) =>
-	topicTone(node.collection?.slug ?? node.post?.series, node.post?.category);
-const seriesOrder = (a: ArchiveSeries, b: ArchiveSeries) =>
-	(a.order ?? Number.POSITIVE_INFINITY) -
-		(b.order ?? Number.POSITIVE_INFINITY) || a.title.localeCompare(b.title);
-const articleOrder = (a: ArchivePost, b: ArchivePost) =>
-	(a.seriesOrder ?? Number.POSITIVE_INFINITY) -
-		(b.seriesOrder ?? Number.POSITIVE_INFINITY) ||
-	a.timestamp - b.timestamp ||
-	a.slug.localeCompare(b.slug);
 
-let scope = "";
-let selectedId = "";
-let hoveredId = "";
-let focusedId = "";
-let viewport: HTMLDivElement;
-let inspector: HTMLElement;
-let viewportWidth = 800;
-let viewportHeight = 540;
-let zoom = 1;
-let dragging = false;
-let dragOrigin: { x: number; y: number; left: number; top: number } | null =
-	null;
+type FlowEdge = {
+	id: string;
+	fromId: string;
+	toId: string;
+	d: string;
+	accent: string;
+	lit: boolean;
+};
 
-$: roots = series
-	.filter((item) => !item.parent && item.posts.length)
-	.sort(seriesOrder);
-$: current =
-	roots.find((item) => item.slug === scope) ??
-	[...roots].sort((a, b) => b.posts.length - a.posts.length)[0];
-$: compact = viewportWidth < 650;
-$: sceneWidth = Math.max(780, viewportWidth - 24);
-$: map = current
-	? buildMap(current, sceneWidth)
-	: { nodes: [] as MapNode[], height: 600 };
-$: selected =
-	map.nodes.find((node) => node.id === selectedId) ??
-	map.nodes.find((node) => node.kind === "post") ??
-	map.nodes[0];
-$: activePath = ancestorPath(selected, map.nodes);
-$: previewNode = map.nodes.find((node) => node.id === (hoveredId || focusedId));
-$: previewPath = ancestorPath(previewNode, map.nodes);
-$: collectionNodes = map.nodes.filter((node) => node.kind === "series");
-$: articleNodes = map.nodes.filter((node) => node.kind === "post");
-$: focusedSeries =
-	selected?.collection ??
-	series.find((item) => item.slug === selected?.post?.series);
-$: scopeTitle = current ? shortTitle(current.title) : t("暂无主题");
-$: if (compact && current && viewport) centerCore(current.slug);
+const {
+	lang,
+	posts,
+	series,
+	focusSeriesSlug = "",
+	onOpenPost,
+	onOpenSeries,
+}: Props = $props();
 
-function buildMap(root: ArchiveSeries, width: number) {
-	const nodes: MapNode[] = [];
-	const height = 600;
-	const center = { x: width * 0.47, y: height * 0.5 };
-	let ordinal = 0;
-	const radians = (degrees: number) => (degrees * Math.PI) / 180;
-	const collectionNode = (
-		collection: ArchiveSeries,
-		depth: number,
-		parent: string,
-		cx: number,
-		cy: number,
-	): MapNode => {
-		const above = depth > 0 && cy < center.y - 30;
-		return {
-			id: `series:${collection.slug}`,
-			kind: "series",
-			title: collection.title,
-			label: shortTitle(collection.title),
-			collection,
-			parent,
-			depth,
-			cx,
-			cy,
-			x: cx - (depth ? 75 : 82),
-			y: cy - (depth ? (above ? 62 : 18) : 82),
-			w: depth ? 150 : 164,
-			h: depth ? 82 : 164,
-			above,
-			ordinal: 0,
-		};
+const t = $derived(createTranslations(lang).t);
+const readSet = $derived(new Set($vnProgress.readSlugs));
+
+function collectPostSlugs(slug: string): string[] {
+	const entry = series.find((item) => item.slug === slug);
+	if (!entry) return [];
+	const childSlugs = series
+		.filter((item) => item.parent === slug)
+		.flatMap((child) => collectPostSlugs(child.slug));
+	return [...new Set([...childSlugs, ...(entry.posts ?? [])])];
+}
+
+const rootSeriesList = $derived(
+	series.filter(
+		(entry) => !entry.parent && collectPostSlugs(entry.slug).length > 0,
+	),
+);
+const postMap = $derived(new Map(posts.map((post) => [post.slug, post])));
+const seriesMap = $derived(new Map(series.map((entry) => [entry.slug, entry])));
+
+let activeRoute = $state("");
+let selectedId = $state("");
+
+$effect(() => {
+	if (focusSeriesSlug) {
+		const target = seriesMap.get(focusSeriesSlug);
+		if (target) {
+			activeRoute = target.parent || target.slug;
+		}
+	}
+});
+
+function shortTitle(title: string) {
+	return title.split(/[：:]/)[0]?.trim() || title;
+}
+
+const flow = $derived.by(() => {
+	const nodes: FlowNode[] = [];
+	const edges: FlowEdge[] = [];
+	const rowGap = 76;
+	const colGap = 62;
+	const padX = 56;
+	const padY = 48;
+
+	const placeEdge = (from: FlowNode, to: FlowNode, accent: string) => {
+		const x1 = from.x + from.w;
+		const y1 = from.y + from.h / 2;
+		const x2 = to.x;
+		const y2 = to.y + to.h / 2;
+		const cx = x1 + (x2 - x1) * 0.52;
+		edges.push({
+			id: `${from.id}->${to.id}`,
+			fromId: from.id,
+			toId: to.id,
+			d: `M ${x1} ${y1} C ${cx} ${y1}, ${cx} ${y2}, ${x2} ${y2}`,
+			accent,
+			lit: false,
+		});
 	};
-	const rootNode = collectionNode(root, 0, "", center.x, center.y);
-	nodes.push(rootNode);
-	const pendingPosts: {
-		post: ArchivePost;
-		parent: MapNode;
-		cx: number;
-		cy: number;
-	}[] = [];
-	const addBranch = (
-		collection: ArchiveSeries,
-		parent: MapNode,
-		angle: number,
-		depth: number,
-	) => {
-		const radiusX = depth === 1 ? width * 0.265 : 115;
-		const radiusY = depth === 1 ? 158 : 90;
-		const node = collectionNode(
-			collection,
-			depth,
-			parent.id,
-			parent.cx + Math.cos(radians(angle)) * radiusX,
-			parent.cy + Math.sin(radians(angle)) * radiusY,
-		);
-		nodes.push(node);
-		const childSeries = series
-			.filter((item) => item.parent === collection.slug)
-			.sort(seriesOrder);
-		childSeries.forEach((child, index) => {
-			addBranch(
-				child,
-				node,
-				angle + (index - (childSeries.length - 1) / 2) * 70,
-				depth + 1,
+
+	if (!activeRoute) {
+		const rootW = 192;
+		const rootH = 62;
+		const seriesW = 218;
+		const seriesH = 58;
+		const leafW = 244;
+		const leafH = 54;
+
+		let cursorY = padY;
+		const seriesCenters: number[] = [];
+		const stagedSeries: Array<{
+			entry: ArchiveSeries;
+			heroine: ReturnType<typeof heroineForSeries>;
+			node: FlowNode;
+		}> = [];
+
+		for (let rIdx = 0; rIdx < rootSeriesList.length; rIdx++) {
+			const rootEntry = rootSeriesList[rIdx];
+			const heroine = heroineForSeries(rootEntry.slug || rootEntry.title, rIdx);
+			const allRootSlugs = collectPostSlugs(rootEntry.slug);
+			const subSeries = series.filter(
+				(item) =>
+					item.parent === rootEntry.slug &&
+					collectPostSlugs(item.slug).length > 0,
 			);
-		});
-		const documents = posts
-			.filter((post) => post.series === collection.slug)
-			.sort(articleOrder);
-		documents.forEach((post, index) => {
-			const spread = documents.length > 1 ? 120 : 0;
-			const direction =
-				angle +
-				(documents.length > 1 ? index / (documents.length - 1) - 0.5 : 0) *
-					spread;
-			pendingPosts.push({
-				post,
-				parent: node,
-				cx: node.cx + Math.cos(radians(direction)) * 105,
-				cy: node.cy + Math.sin(radians(direction)) * 88,
-			});
-		});
-	};
-	const children = series
-		.filter((item) => item.parent === root.slug)
-		.sort(seriesOrder);
-	children.forEach((child, index) => {
-		addBranch(
-			child,
-			rootNode,
-			children.length === 1
-				? -35
-				: children.length === 2
-					? -45 + index * 180
-					: -60 + (index * 360) / children.length,
-			1,
-		);
-	});
-	posts
-		.filter((post) => post.series === root.slug)
-		.sort(articleOrder)
-		.forEach((post, index, list) => {
-			const angle = children.length
-				? 120 + index * 40
-				: list.length === 1
-					? -20
-					: -120 + (index * 240) / (list.length - 1);
-			pendingPosts.push({
-				post,
-				parent: rootNode,
-				cx: center.x + Math.cos(radians(angle)) * width * 0.3,
-				cy: center.y + Math.sin(radians(angle)) * 244,
-			});
-		});
-	const overlaps = (a: MapNode, b: MapNode) =>
-		a.x < b.x + b.w + 9 &&
-		a.x + a.w + 9 > b.x &&
-		a.y < b.y + b.h + 9 &&
-		a.y + a.h + 9 > b.y;
-	for (const { post, parent, cx, cy } of pendingPosts) {
-		const leftLabel = cx < center.x;
-		const offsets = [0, -45, 45, -90, 90, -135, 135];
-		let chosen: MapNode | undefined;
-		for (const dx of [0, -45, 45, -90, 90]) {
-			for (const dy of offsets) {
-				const x = Math.max(
-					16,
-					Math.min(width - 184, cx + dx - (leftLabel ? 156 : 12)),
-				);
-				const y = Math.max(22, Math.min(height - 74, cy + dy - 26));
-				const candidate: MapNode = {
+			const directPosts = allRootSlugs
+				.map((slug) => postMap.get(slug))
+				.filter((p): p is ArchivePost => Boolean(p));
+
+			const leaves: Array<{
+				id: string;
+				kind: "series" | "post";
+				label: string;
+				fullTitle: string;
+				kicker: string;
+				accent: string;
+				chibi: string;
+				post?: ArchivePost;
+				seriesEntry?: ArchiveSeries;
+				cleared?: boolean;
+			}> = subSeries.length
+				? subSeries.map((sub, sIdx) => {
+						const subHeroine = heroineForSeries(sub.slug || sub.title, sIdx);
+						const subSlugs = collectPostSlugs(sub.slug);
+						const allCleared =
+							subSlugs.length > 0 &&
+							subSlugs.every((slug) => readSet.has(slug));
+						return {
+							id: `series:${sub.slug}`,
+							kind: "series",
+							label: shortTitle(sub.title),
+							fullTitle: sub.title,
+							kicker: `${subHeroine.name} · ${subSlugs.length}`,
+							accent: subHeroine.accent,
+							chibi: subHeroine.chibi,
+							seriesEntry: sub,
+							cleared: allCleared,
+						};
+					})
+				: directPosts.slice(0, 4).map((post, pIdx) => {
+						const postHeroine = heroineForArticle(
+							post.slug || post.title,
+							rootEntry.slug,
+							pIdx,
+						);
+						return {
+							id: `post:${post.slug}`,
+							kind: "post",
+							label: shortTitle(post.title),
+							fullTitle: post.title,
+							kicker: `CH.${String(pIdx + 1).padStart(2, "0")}`,
+							accent: postHeroine.accent,
+							chibi: postHeroine.chibi,
+							post,
+							cleared: readSet.has(post.slug),
+						};
+					});
+
+			const startY = cursorY;
+			const leafX = padX + rootW + colGap + seriesW + colGap;
+			const leafNodes: FlowNode[] = [];
+			for (const leaf of leaves) {
+				const lNode: FlowNode = {
+					...leaf,
+					x: leafX,
+					y: cursorY,
+					w: leafW,
+					h: leafH,
+					parentId: `series:${rootEntry.slug}`,
+					routeSlug: rootEntry.slug,
+				};
+				leafNodes.push(lNode);
+				nodes.push(lNode);
+				cursorY += rowGap;
+			}
+			const endY = Math.max(startY, cursorY - rowGap);
+			const sY = Math.round((startY + endY) / 2);
+			const sCleared =
+				allRootSlugs.length > 0 &&
+				allRootSlugs.every((slug) => readSet.has(slug));
+			const sNode: FlowNode = {
+				id: `series:${rootEntry.slug}`,
+				kind: "series",
+				label: shortTitle(rootEntry.title),
+				fullTitle: rootEntry.title,
+				kicker: `${heroine.name} · ${allRootSlugs.length}`,
+				accent: heroine.accent,
+				chibi: heroine.chibi,
+				x: padX + rootW + colGap,
+				y: sY,
+				w: seriesW,
+				h: seriesH,
+				parentId: "root",
+				routeSlug: rootEntry.slug,
+				seriesEntry: rootEntry,
+				cleared: sCleared,
+			};
+			nodes.push(sNode);
+			for (const lNode of leafNodes) {
+				placeEdge(sNode, lNode, lNode.accent);
+			}
+			stagedSeries.push({ entry: rootEntry, heroine, node: sNode });
+			seriesCenters.push(sY);
+			cursorY += 20;
+		}
+
+		const rootY = seriesCenters.length
+			? Math.round(
+					(seriesCenters[0] + seriesCenters[seriesCenters.length - 1]) / 2,
+				)
+			: padY;
+		const rootNode: FlowNode = {
+			id: "root",
+			kind: "root",
+			label: siteConfig.title,
+			fullTitle: t("全站知识星图"),
+			kicker: `★ ORIGIN · ${rootSeriesList.length}`,
+			accent: "#ee6f9e",
+			chibi: HEROINE_CAST.kanna.chibi,
+			x: padX,
+			y: rootY,
+			w: rootW,
+			h: rootH,
+			parentId: null,
+			routeSlug: "",
+		};
+		nodes.unshift(rootNode);
+		for (const item of stagedSeries) {
+			placeEdge(rootNode, item.node, item.heroine.accent);
+		}
+		const maxX = Math.max(...nodes.map((n) => n.x + n.w), 920) + padX;
+		const maxY = Math.max(...nodes.map((n) => n.y + n.h), 520) + padY;
+		return { nodes, edges, width: maxX, height: maxY };
+	}
+
+	const routeEntry =
+		seriesMap.get(activeRoute) ?? rootSeriesList[0] ?? series[0];
+	if (!routeEntry) return { nodes: [], edges: [], width: 900, height: 500 };
+
+	const routeIdx = Math.max(
+		0,
+		rootSeriesList.findIndex((r) => r.slug === routeEntry.slug),
+	);
+	const routeHeroine = heroineForSeries(
+		routeEntry.slug || routeEntry.title,
+		routeIdx,
+	);
+	const allRouteSlugs = collectPostSlugs(routeEntry.slug);
+	const subSeries = series.filter(
+		(item) =>
+			item.parent === routeEntry.slug && collectPostSlugs(item.slug).length > 0,
+	);
+
+	const rootW = 220;
+	const rootH = 64;
+	const branchW = 216;
+	const branchH = 58;
+	const postW = 248;
+	const postH = 54;
+
+	if (subSeries.length) {
+		let cursorY = padY;
+		const branchNodes: FlowNode[] = [];
+		for (let bIdx = 0; bIdx < subSeries.length; bIdx++) {
+			const sub = subSeries[bIdx];
+			const bHeroine = heroineForSeries(sub.slug || sub.title, bIdx);
+			const bSlugs = collectPostSlugs(sub.slug);
+			const bPosts = bSlugs
+				.map((slug) => postMap.get(slug))
+				.filter((p): p is ArchivePost => Boolean(p));
+			const startY = cursorY;
+			const pNodes: FlowNode[] = [];
+			const pX = padX + rootW + colGap + branchW + colGap;
+			for (let pIdx = 0; pIdx < bPosts.length; pIdx++) {
+				const post = bPosts[pIdx];
+				const pNode: FlowNode = {
 					id: `post:${post.slug}`,
 					kind: "post",
-					title: post.title,
-					label: post.title.split("：")[0],
+					label: shortTitle(post.title),
+					fullTitle: post.title,
+					kicker: `CH.${String(pIdx + 1).padStart(2, "0")}`,
+					accent: bHeroine.accent,
+					chibi: bHeroine.chibi,
+					x: pX,
+					y: cursorY,
+					w: postW,
+					h: postH,
+					parentId: `series:${sub.slug}`,
+					routeSlug: routeEntry.slug,
 					post,
-					parent: parent.id,
-					depth: parent.depth + 1,
-					x,
-					y,
-					w: 168,
-					h: 52,
-					cx: x + (leftLabel ? 156 : 12),
-					cy: y + 26,
-					leftLabel,
-					ordinal: ordinal + 1,
+					cleared: readSet.has(post.slug),
 				};
-				if (!nodes.some((placed) => overlaps(candidate, placed))) {
-					chosen = candidate;
-					break;
-				}
+				pNodes.push(pNode);
+				nodes.push(pNode);
+				cursorY += rowGap;
 			}
-			if (chosen) break;
-		}
-		if (!chosen) {
-			const y = height + 40 + ordinal * 65;
-			chosen = {
-				id: `post:${post.slug}`,
-				kind: "post",
-				title: post.title,
-				label: post.title.split("：")[0],
-				post,
-				parent: parent.id,
-				depth: parent.depth + 1,
-				x: width - 200,
-				y,
-				w: 168,
-				h: 52,
-				cx: width - 188,
-				cy: y + 26,
-				ordinal: ordinal + 1,
+			const endY = Math.max(startY, cursorY - rowGap);
+			const bNode: FlowNode = {
+				id: `series:${sub.slug}`,
+				kind: "series",
+				label: shortTitle(sub.title),
+				fullTitle: sub.title,
+				kicker: `${bHeroine.name} · ${bSlugs.length}`,
+				accent: bHeroine.accent,
+				chibi: bHeroine.chibi,
+				x: padX + rootW + colGap,
+				y: Math.round((startY + endY) / 2),
+				w: branchW,
+				h: branchH,
+				parentId: `series:${routeEntry.slug}`,
+				routeSlug: routeEntry.slug,
+				seriesEntry: sub,
+				cleared: bSlugs.length > 0 && bSlugs.every((slug) => readSet.has(slug)),
 			};
+			branchNodes.push(bNode);
+			nodes.push(bNode);
+			for (const pNode of pNodes) placeEdge(bNode, pNode, bHeroine.accent);
+			cursorY += 18;
 		}
-		nodes.push(chosen);
-		ordinal++;
+		const rootY = Math.round(
+			(branchNodes[0].y + branchNodes[branchNodes.length - 1].y) / 2,
+		);
+		const rNode: FlowNode = {
+			id: `series:${routeEntry.slug}`,
+			kind: "root",
+			label: shortTitle(routeEntry.title),
+			fullTitle: routeEntry.title,
+			kicker: `${routeHeroine.name} · ${allRouteSlugs.length}`,
+			accent: routeHeroine.accent,
+			chibi: routeHeroine.chibi,
+			x: padX,
+			y: rootY,
+			w: rootW,
+			h: rootH,
+			parentId: null,
+			routeSlug: routeEntry.slug,
+			seriesEntry: routeEntry,
+		};
+		nodes.unshift(rNode);
+		for (const bNode of branchNodes) placeEdge(rNode, bNode, bNode.accent);
+		const maxX = Math.max(...nodes.map((n) => n.x + n.w), 920) + padX;
+		const maxY = Math.max(...nodes.map((n) => n.y + n.h), 520) + padY;
+		return { nodes, edges, width: maxX, height: maxY };
 	}
-	const bottom = Math.max(height, ...nodes.map((node) => node.y + node.h + 20));
-	return { nodes, height: bottom };
-}
 
-function ancestorPath(node: MapNode | undefined, nodes: MapNode[]) {
-	const path = new Set<string>();
-	let currentNode = node;
-	while (currentNode && !path.has(currentNode.id)) {
-		path.add(currentNode.id);
-		currentNode = nodes.find((item) => item.id === currentNode?.parent);
+	const routePosts = allRouteSlugs
+		.map((slug) => postMap.get(slug))
+		.filter((p): p is ArchivePost => Boolean(p));
+	const rNode: FlowNode = {
+		id: `series:${routeEntry.slug}`,
+		kind: "root",
+		label: shortTitle(routeEntry.title),
+		fullTitle: routeEntry.title,
+		kicker: `${routeHeroine.name} · ${allRouteSlugs.length}`,
+		accent: routeHeroine.accent,
+		chibi: routeHeroine.chibi,
+		x: padX,
+		y: padY + Math.max(0, ((routePosts.length - 1) * rowGap) / 2),
+		w: rootW,
+		h: rootH,
+		parentId: null,
+		routeSlug: routeEntry.slug,
+		seriesEntry: routeEntry,
+	};
+	nodes.push(rNode);
+	routePosts.forEach((post, pIdx) => {
+		const pNode: FlowNode = {
+			id: `post:${post.slug}`,
+			kind: "post",
+			label: shortTitle(post.title),
+			fullTitle: post.title,
+			kicker: `CH.${String(pIdx + 1).padStart(2, "0")}`,
+			accent: routeHeroine.accent,
+			chibi: routeHeroine.chibi,
+			x: padX + rootW + colGap,
+			y: padY + pIdx * rowGap,
+			w: postW,
+			h: postH,
+			parentId: rNode.id,
+			routeSlug: routeEntry.slug,
+			post,
+			cleared: readSet.has(post.slug),
+		};
+		nodes.push(pNode);
+		placeEdge(rNode, pNode, routeHeroine.accent);
+	});
+	const maxX = Math.max(...nodes.map((n) => n.x + n.w), 820) + padX;
+	const maxY = Math.max(...nodes.map((n) => n.y + n.h), 420) + padY;
+	return { nodes, edges, width: maxX, height: maxY };
+});
+
+const nodeMap = $derived(new Map(flow.nodes.map((node) => [node.id, node])));
+
+$effect(() => {
+	if (selectedId && nodeMap.has(selectedId)) return;
+	const firstPost = flow.nodes.find((n) => n.kind === "post");
+	selectedId = firstPost?.id ?? flow.nodes[0]?.id ?? "";
+});
+
+const selectedNode = $derived(
+	(selectedId ? nodeMap.get(selectedId) : undefined) ?? flow.nodes[0],
+);
+
+const litPathIds = $derived.by(() => {
+	const set = new Set<string>();
+	let cur = selectedNode;
+	while (cur) {
+		set.add(cur.id);
+		cur = cur.parentId ? nodeMap.get(cur.parentId) : undefined;
 	}
-	return path;
+	return set;
+});
+
+const decoratedEdges = $derived(
+	flow.edges.map((edge) => ({
+		...edge,
+		lit: litPathIds.has(edge.fromId) && litPathIds.has(edge.toId),
+	})),
+);
+
+const postNodes = $derived(flow.nodes.filter((n) => n.kind === "post"));
+const currentPostIdx = $derived(
+	selectedNode?.kind === "post"
+		? postNodes.findIndex((n) => n.id === selectedNode.id)
+		: -1,
+);
+
+let viewportEl: HTMLDivElement | undefined = $state();
+let scale = $state(1);
+let panX = $state(24);
+let panY = $state(24);
+let dragging = $state(false);
+let dragOrigin = { x: 0, y: 0, panX: 0, panY: 0 };
+
+function fitToView() {
+	if (!viewportEl) return;
+	const rect = viewportEl.getBoundingClientRect();
+	if (!rect.width || !rect.height) return;
+	const reservedRight = rect.width > 980 ? 330 : 24;
+	const availW = Math.max(320, rect.width - reservedRight);
+	const availH = Math.max(240, rect.height - 28);
+	const fitScale = Math.min(1.06, availW / flow.width, availH / flow.height);
+	scale = Math.max(0.45, Math.min(1.15, Number(fitScale.toFixed(2))));
+	panX = Math.max(18, Math.round((availW - flow.width * scale) / 2));
+	panY = Math.max(16, Math.round((rect.height - flow.height * scale) / 2));
 }
 
-function connection(node: MapNode) {
-	const parent = map.nodes.find((item) => item.id === node.parent);
-	if (!parent) return "";
-	const dx = node.cx - parent.cx;
-	const dy = node.cy - parent.cy;
-	const length = Math.hypot(dx, dy) || 1;
-	const startRadius = parent.depth === 0 ? 80 : 19;
-	const endRadius = node.kind === "post" ? 10 : 19;
-	const start = {
-		x: parent.cx + (dx / length) * startRadius,
-		y: parent.cy + (dy / length) * startRadius,
-	};
-	const end = {
-		x: node.cx - (dx / length) * endRadius,
-		y: node.cy - (dy / length) * endRadius,
-	};
-	return `M${start.x} ${start.y}Q${(start.x + end.x) / 2 - (dy / length) * 17} ${(start.y + end.y) / 2 + (dx / length) * 17} ${end.x} ${end.y}`;
-}
+onMount(() => {
+	fitToView();
+	const ro = new ResizeObserver(() => fitToView());
+	if (viewportEl) ro.observe(viewportEl);
+	return () => ro.disconnect();
+});
 
-function fitMap() {
-	zoom = Math.min(
-		1,
-		(viewportWidth - 24) / sceneWidth,
-		(viewportHeight - 24) / map.height,
-	);
-}
+$effect(() => {
+	const _w = flow.width;
+	const _h = flow.height;
+	const _r = activeRoute;
+	requestAnimationFrame(() => fitToView());
+});
 
-function observeViewport(node: HTMLDivElement) {
-	const observer = new ResizeObserver(() => {
-		viewportWidth = node.clientWidth;
-		viewportHeight = node.clientHeight;
-	});
-	observer.observe(node);
-	return { destroy: () => observer.disconnect() };
-}
-
-async function changeScope() {
-	selectedId = "";
-	hoveredId = "";
-	focusedId = "";
-	zoom = 1;
-	await tick();
-	viewport?.scrollTo({
-		top: 0,
-		left: compact ? map.nodes[0].cx - viewport.clientWidth / 2 : 0,
-		behavior: "instant",
-	});
-}
-
-async function centerCore(_slug: string) {
-	await tick();
-	if (compact && viewport)
-		viewport.scrollTo({
-			left: map.nodes[0].cx - viewport.clientWidth / 2,
-			top: 45,
-			behavior: "instant",
-		});
-}
-
-async function locateNode(id: string) {
-	selectedId = id;
-	await tick();
-	const node = map.nodes.find((item) => item.id === id);
-	if (node)
-		viewport.scrollTo({
-			left: node.cx * zoom - viewport.clientWidth / 2,
-			top: node.cy * zoom - viewport.clientHeight / 2,
-			behavior: "instant",
-		});
-	revealInspector();
-}
-
-async function selectNode(id: string) {
-	selectedId = id;
-	await tick();
-	revealInspector();
-}
-
-function revealInspector() {
-	if (!inspector) return;
-	const bounds = inspector.getBoundingClientRect();
-	if (bounds.top < 0 || bounds.bottom > window.innerHeight)
-		inspector.scrollIntoView({ block: "nearest", behavior: "instant" });
-	inspector.focus({ preventScroll: true });
-}
-
-async function resetView() {
-	fitMap();
-	await tick();
-	viewport?.scrollTo({ top: 0, left: 0, behavior: "instant" });
-}
-
-async function changeZoom(direction: number) {
-	const previous = zoom;
-	const centerX = (viewport.scrollLeft + viewport.clientWidth / 2) / previous;
-	const centerY = (viewport.scrollTop + viewport.clientHeight / 2) / previous;
-	zoom = Math.max(
-		0.35,
-		Math.min(1.8, Math.round((zoom + direction * 0.2) * 100) / 100),
-	);
-	await tick();
-	viewport.scrollTo({
-		left: centerX * zoom - viewport.clientWidth / 2,
-		top: centerY * zoom - viewport.clientHeight / 2,
-		behavior: "instant",
-	});
+function handleWheel(event: WheelEvent) {
+	event.preventDefault();
+	const delta = event.deltaY < 0 ? 0.1 : -0.1;
+	scale = Math.max(0.45, Math.min(1.6, Number((scale + delta).toFixed(2))));
 }
 
 function startDrag(event: PointerEvent) {
-	if (
-		event.pointerType !== "mouse" ||
-		event.button !== 0 ||
-		(event.target as Element).closest("button")
-	)
-		return;
-	event.preventDefault();
+	if ((event.target as HTMLElement)?.closest("button")) return;
 	dragging = true;
-	dragOrigin = {
-		x: event.clientX,
-		y: event.clientY,
-		left: viewport.scrollLeft,
-		top: viewport.scrollTop,
-	};
-	viewport.setPointerCapture(event.pointerId);
+	dragOrigin = { x: event.clientX, y: event.clientY, panX, panY };
+	(event.currentTarget as HTMLElement).setPointerCapture(event.pointerId);
 }
 
-function moveDrag(event: PointerEvent) {
-	if (!dragOrigin) return;
-	viewport.scrollLeft = dragOrigin.left - (event.clientX - dragOrigin.x);
-	viewport.scrollTop = dragOrigin.top - (event.clientY - dragOrigin.y);
+function onDrag(event: PointerEvent) {
+	if (!dragging) return;
+	panX = dragOrigin.panX + (event.clientX - dragOrigin.x);
+	panY = dragOrigin.panY + (event.clientY - dragOrigin.y);
 }
 
 function endDrag() {
 	dragging = false;
-	dragOrigin = null;
 }
 </script>
 
-<section class="topology-console" class:compact aria-label={t("知识星图探索")}>
-  <div class="topology-toolbar console-register" data-topic={nodeTone(selected)}>
-    <label class="topology-scope"><span>{t("探索主题")}</span><select value={current?.slug ?? ''} onchange={(event) => { scope = event.currentTarget.value; changeScope(); }} aria-label={t("选择地图主题")}>{#each roots as root}<option value={root.slug}>{shortTitle(root.title)}</option>{/each}</select><TerminalIcon name="arrow" size={14}/></label>
-    <div class="topology-key" aria-label={t("节点图例")}><span><i class="series-symbol"></i>{t("系列")}</span><span><i class="article-symbol"></i>{t("文章")}</span></div>
-    <div class="topology-tools"><button aria-label={t("缩小地图")} disabled={zoom <= .35} onclick={() => changeZoom(-1)}>−</button><span aria-live="polite">{Math.round(zoom * 100)}%</span><button aria-label={t("放大地图")} disabled={zoom >= 1.8} onclick={() => changeZoom(1)}>+</button><button class="topology-reset" onclick={resetView}>{t("完整星图")}</button></div>
-  </div>
+<div class="yuzu-flowchart-view">
+	<div class="yuzu-flow-tabs" role="tablist" aria-label={t("路线星图")}>
+		<button
+			type="button"
+			role="tab"
+			class="yuzu-flow-tab"
+			class:is-active={activeRoute === ""}
+			aria-selected={activeRoute === ""}
+			onclick={() => {
+				activeRoute = "";
+				selectedId = "";
+			}}
+		>
+			<span aria-hidden="true">★</span>
+			<span>{t("全路线总览")}</span>
+		</button>
+		{#each rootSeriesList as entry (entry.slug)}
+			<button
+				type="button"
+				role="tab"
+				class="yuzu-flow-tab"
+				class:is-active={activeRoute === entry.slug}
+				aria-selected={activeRoute === entry.slug}
+				onclick={() => {
+					activeRoute = entry.slug;
+					selectedId = "";
+				}}
+			>
+				<span>{shortTitle(entry.title)}</span>
+			</button>
+		{/each}
+	</div>
 
-  <div class="topology-map">
-    <div class="topology-map-label"><span>{t("星图")} <i>/</i> {t("知识星图")}</span><span>{t("{v0} 个系列节点", { v0: collectionNodes.length })} <i>·</i> {t("{v0} 篇文章", { v0: articleNodes.length })}</span></div>
-    <div class="topology-viewport" class:dragging bind:this={viewport} use:observeViewport role="region" aria-label={t("{v0}关系图，可滚动或拖动查看", { v0: scopeTitle })} tabindex="0" onpointerdown={startDrag} onpointermove={moveDrag} onpointerup={endDrag} onpointercancel={endDrag} onlostpointercapture={endDrag}>
-      <div class="topology-plane" style={`width:${sceneWidth * zoom}px;height:${map.height * zoom}px`}>
-        <div class="topology-scene" use:revealSequence={{key: current?.slug ?? "", enabled: !reducedMotion, selector: ".stellar-series-label, .topology-article-title", wait: 80}} style={`width:${sceneWidth}px;height:${map.height}px;transform:scale(${zoom})`}>
-          <svg class="stellar-environment" viewBox={`0 0 ${sceneWidth} ${map.height}`} aria-hidden="true">
-            {#each Array.from({length:48}, (_, index) => index) as index}<circle class="stellar-dust" cx={(index * 137.51 + 23) % sceneWidth} cy={(index * 83.17 + 41) % 600} r={index % 7 === 0 ? 1.2 : .6}/>{/each}
-            {#if map.nodes[0]}
-              {@const core = map.nodes[0]}
-              <g class="stellar-orbits" transform={`rotate(-17 ${core.cx} ${core.cy})`}>
-                <ellipse cx={core.cx} cy={core.cy} rx={sceneWidth * .43} ry="215"/>
-                <ellipse class="orbit-measure" cx={core.cx} cy={core.cy} rx={sceneWidth * .39} ry="191"/>
-                <ellipse class="orbit-inner" cx={core.cx} cy={core.cy} rx={sceneWidth * .285} ry="135"/>
-                <path class="orbit-highlight" d={`M${core.cx-sceneWidth*.43} ${core.cy}a${sceneWidth*.43} 215 0 0 1 ${sceneWidth*.15} -162`}/>
-              </g>
-              <g class="stellar-rotor" style={`transform-origin:${core.cx}px ${core.cy}px`}><circle cx={core.cx} cy={core.cy} r="106"/><circle class="rotor-ticks" cx={core.cx} cy={core.cy} r="119"/></g>
-            {/if}
-          </svg>
-          <svg class="topology-lines" viewBox={`0 0 ${sceneWidth} ${map.height}`} aria-hidden="true">
-            {#each map.nodes.filter((node) => node.parent).sort((a, b) => Number(activePath.has(a.id)) - Number(activePath.has(b.id))) as node}<path data-topic={nodeTone(node)} class:lit={activePath.has(node.id)} d={connection(node)}/>{/each}
-            {#key selected?.id}
-              {#each map.nodes.filter((node) => node.parent && activePath.has(node.id)) as node}<path class="map-acquisition" data-topic={nodeTone(node)} pathLength="1" d={connection(node)} style={`--path-delay:${Math.max(0, node.depth - 1) * 100}ms`}/><path class="map-flow" data-topic={nodeTone(node)} pathLength="1" d={connection(node)} style={`--path-delay:${Math.max(0, node.depth - 1) * -1.1}s`}/>{/each}
-              {#each map.nodes.filter((node) => node.parent === selected?.id) as node, index}<path class="map-outbound" data-topic={nodeTone(node)} pathLength="1" d={connection(node)} style={`--path-delay:${index * 65}ms`}/>{/each}
-            {/key}
-            {#key previewNode?.id}
-              {#each map.nodes.filter((node) => node.parent && previewPath.has(node.id)) as node}<path class="map-preview" data-topic={nodeTone(node)} pathLength="1" d={connection(node)} style={`--path-delay:${Math.max(0, node.depth - 1) * 70}ms`}/>{/each}
-            {/key}
-          </svg>
-          {#each map.nodes as node (node.id)}
-            <button class="topology-node" data-topic={nodeTone(node)} data-feedback class:root-node={node.depth === 0} class:series-node={node.kind === 'series'} class:article-node={node.kind === 'post'} class:label-above={node.above} class:label-left={node.leftLabel} class:selected={selected?.id === node.id} class:on-path={activePath.has(node.id)} class:previewed={previewPath.has(node.id)} style={`left:${node.x}px;top:${node.y}px;width:${node.w}px;height:${node.h}px;--anchor-x:${node.cx-node.x}px;--anchor-y:${node.cy-node.y}px`} aria-label={t(node.kind === 'post' ? "预览：{v0}" : "查看节点：{v0}", { v0: node.title })} aria-pressed={selected?.id === node.id} title={node.title} onpointermove={(event) => { if (event.pointerType === 'mouse' && !dragging) hoveredId = node.id; }} onpointerleave={() => { if (hoveredId === node.id) hoveredId = ''; }} onfocus={() => { focusedId = node.id; hoveredId = ''; }} onblur={() => { if (focusedId === node.id) focusedId = ''; }} onclick={() => selectNode(node.id)}>
-              <InteractionGlow/>{#if node.depth === 0}<span class="core-overline">{t("当前主题")}</span><strong>{node.label}</strong><small>{t("{v0} 篇文章", { v0: node.collection?.posts.length ?? 0 })}</small>
-              {:else if node.kind === "series"}<span class="stellar-hub" aria-hidden="true"><i></i></span><span class="stellar-series-label"><strong>{node.label}</strong><small>{t("{v0} 篇文章", { v0: node.collection?.posts.length ?? 0 })}</small></span>
-              {:else}<span class="topology-document-dot" aria-hidden="true">{String(node.ordinal).padStart(2, '0')}</span><span class="topology-article-title">{node.label}</span>{/if}
-            </button>
-          {/each}
-        </div>
-      </div>
-    </div>
-    <div class="topology-map-foot"><span><i></i>{t("系列归属路径")}</span><span>{t("选择节点聚焦 · 拖动探索")}</span></div>
-    {#if compact}<label class="stellar-mobile-locate"><span>{t("定位节点")}</span><select aria-label={t("定位星图节点")} value={selected?.id} onchange={(event) => locateNode(event.currentTarget.value)}>{#each map.nodes as node}<option value={node.id}>{node.title}</option>{/each}</select></label>{/if}
-  </div>
+	<div class="yuzu-flow-shell">
+		<div
+			class="yuzu-flow-canvas"
+			class:is-dragging={dragging}
+			bind:this={viewportEl}
+			onwheel={handleWheel}
+			onpointerdown={startDrag}
+			onpointermove={onDrag}
+			onpointerup={endDrag}
+			onpointercancel={endDrag}
+		>
+			<div
+				class="yuzu-flow-stage"
+				style={`width:${flow.width}px; height:${flow.height}px; transform:translate3d(${panX}px, ${panY}px, 0) scale(${scale}); transform-origin:0 0;`}
+			>
+				<svg
+					class="yuzu-flow-svg"
+					viewBox={`0 0 ${flow.width} ${flow.height}`}
+					aria-hidden="true"
+				>
+					{#each decoratedEdges as edge (edge.id)}
+						<path
+							class="yuzu-flow-edge"
+							class:is-lit={edge.lit}
+							d={edge.d}
+							style={`--line-accent:${edge.accent};`}
+						/>
+					{/each}
+				</svg>
 
-  {#if selected}
-    <section class="topology-inspector console-panel" data-topic={nodeTone(selected)} bind:this={inspector} tabindex="-1" aria-labelledby="topology-selection-title">
-      <div class="topology-selection-mark" aria-hidden="true"><TerminalIcon name={selected.kind === 'post' ? 'article' : 'series'} size={24}/></div>
-      {#key selected.id}<span class="inspector-acquisition" aria-hidden="true"></span><div class="topology-selection-content" in:fly={{x: reducedMotion ? 0 : 8, duration: reducedMotion ? 0 : 240}} use:revealSequence={{key: selected.id, enabled: !reducedMotion, selector: '.topology-selection-meta, h2, .topology-selection-description, .topology-selection-parent', wait: 60}}><p class="topology-selection-meta"><span>{selected.kind === 'post' ? t("文章节点") : selected.depth ? t("子系列节点") : t("主题节点")}</span><i>/</i>{selected.post?.date ?? t("{v0} 篇文章", { v0: selected.collection?.posts.length ?? 0 })}</p><h2 id="topology-selection-title">{selected.title}</h2><p class="topology-selection-description">{selected.post?.description ?? selected.collection?.description}</p><span class="topology-selection-parent" data-topic={selected.kind === 'post' ? topicTone(selected.post?.series, selected.post?.category) : selected.depth ? topicTone(selected.collection?.parent) : undefined}>{selected.kind === 'post' ? focusedSeries?.title : selected.depth ? series.find((item) => item.slug === selected.collection?.parent)?.title : t("选择分支，探索主题下的文章。")}</span></div>{/key}
-      <button class="topology-open" data-feedback onclick={() => { if (selected.post) onRead(selected.post); else if (selected.collection) onBrowse(selected.collection.slug); }}><InteractionGlow/>{selected.kind === 'post' ? t("进入阅读") : t("浏览系列")}<TerminalIcon name="external" size={20}/></button>
-    </section>
-  {/if}
-</section>
+				{#each flow.nodes as node (node.id)}
+					{@const isSelected = selectedNode?.id === node.id}
+					<button
+						type="button"
+						class="yuzu-flow-node"
+						class:is-root={node.kind === "root"}
+						class:is-post={node.kind === "post"}
+						class:is-selected={isSelected}
+						style={`left:${node.x}px; top:${node.y}px; width:${node.w}px; height:${node.h}px; --node-accent:${node.accent};`}
+						onclick={() => {
+							if (isSelected && node.post) {
+								onOpenPost(node.post);
+							} else if (
+								isSelected &&
+								node.kind === "series" &&
+								node.seriesEntry &&
+								!activeRoute
+							) {
+								activeRoute = node.routeSlug;
+								selectedId = "";
+							} else {
+								selectedId = node.id;
+							}
+						}}
+						aria-label={node.post
+							? t("预览：{v0}", { v0: node.fullTitle })
+							: t("查看节点：{v0}", { v0: node.fullTitle })}
+					>
+						<span class="yuzu-node-port yuzu-port-in" aria-hidden="true"></span>
+						<span class="yuzu-node-port yuzu-port-out" aria-hidden="true"></span>
+						{#if node.cleared}
+							<span class="yuzu-node-ribbon" aria-hidden="true">{"CLEAR ★"}</span>
+						{/if}
+						{#if isSelected}
+							<img
+								class="yuzu-node-chibi yuzu-live-chibi"
+								src={node.chibi}
+								alt=""
+								width="60"
+								height="60"
+							/>
+						{/if}
+						<span class="yuzu-node-kicker" aria-hidden="true">{node.kicker}</span>
+						<strong>{node.label}</strong>
+					</button>
+				{/each}
+			</div>
+
+			<div class="yuzu-flow-zoom" role="group" aria-label={t("知识星图")}>
+				<button
+					type="button"
+					onclick={() => (scale = Math.max(0.45, Number((scale - 0.12).toFixed(2))))}
+					aria-label={"-"}
+				>
+					{"−"}
+				</button>
+				<span>{`${Math.round(scale * 100)}%`}</span>
+				<button
+					type="button"
+					onclick={() => (scale = Math.min(1.6, Number((scale + 0.12).toFixed(2))))}
+					aria-label={"+"}
+				>
+					{"+"}
+				</button>
+				<button type="button" onclick={fitToView}>{t("适应画布")}</button>
+			</div>
+		</div>
+
+		{#if selectedNode}
+			<aside class="yuzu-flow-bubble-wrap">
+				<YuzuFiligreeFrame variant="bubble" class="yuzu-flow-bubble">
+					<img
+						class="yuzu-bubble-chibi yuzu-live-chibi"
+						src={selectedNode.chibi}
+						alt=""
+						width="96"
+						height="96"
+					/>
+					<div class="yuzu-bubble-meta">
+						<span class="yuzu-bubble-pill">
+							{selectedNode.kind === "post"
+								? t("文章节点")
+								: selectedNode.kind === "root"
+									? t("主线起点")
+									: t("剧情分支")}
+						</span>
+						{#if selectedNode.post}
+							<span class="yuzu-bubble-date">{selectedNode.post.date}</span>
+						{/if}
+					</div>
+					<h2>{selectedNode.label}</h2>
+					<p>
+						{selectedNode.post?.description ||
+							selectedNode.post?.excerpt ||
+							selectedNode.seriesEntry?.description ||
+							t("点击任意路线或章节节点即可高亮前置路径并预览内容。")}
+					</p>
+
+					{#if selectedNode.kind === "post" && postNodes.length > 1}
+						<div class="yuzu-bubble-neighbors">
+							<button
+								type="button"
+								disabled={currentPostIdx <= 0}
+								onclick={() => {
+									const prev = postNodes[currentPostIdx - 1];
+									if (prev) selectedId = prev.id;
+								}}
+							>
+								<TerminalIcon name="chevron-left" size={13} />
+								<span>{t("上一章")}</span>
+							</button>
+							<button
+								type="button"
+								disabled={
+									currentPostIdx < 0 || currentPostIdx >= postNodes.length - 1
+								}
+								onclick={() => {
+									const next = postNodes[currentPostIdx + 1];
+									if (next) selectedId = next.id;
+								}}
+							>
+								<span>{t("下一章")}</span>
+								<TerminalIcon name="chevron-right" size={13} />
+							</button>
+						</div>
+					{/if}
+
+					<div class="yuzu-bubble-actions">
+						{#if selectedNode.post}
+							<button
+								type="button"
+								class="yuzu-btn-pink"
+								onclick={() => selectedNode.post && onOpenPost(selectedNode.post)}
+							>
+								<span>{t("进入阅读")}</span>
+								<TerminalIcon name="play" size={13} />
+							</button>
+						{:else if selectedNode.routeSlug && !activeRoute}
+							<button
+								type="button"
+								class="yuzu-btn-pink"
+								onclick={() => {
+									activeRoute = selectedNode.routeSlug;
+									selectedId = "";
+								}}
+							>
+								<span>{t("展开路线")}</span>
+								<TerminalIcon name="chevron-right" size={13} />
+							</button>
+						{/if}
+
+						{#if selectedNode.routeSlug}
+							<button
+								type="button"
+								class="yuzu-btn-cream"
+								onclick={() => onOpenSeries(selectedNode.routeSlug)}
+							>
+								<span>{t("查看剧情路线")}</span>
+								<TerminalIcon name="chevron-right" size={13} />
+							</button>
+						{/if}
+					</div>
+				</YuzuFiligreeFrame>
+			</aside>
+		{/if}
+	</div>
+</div>

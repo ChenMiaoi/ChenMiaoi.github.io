@@ -1,577 +1,618 @@
 <script lang="ts">
-import { provideTranslations } from "../../features/orbital/i18n/context";
+import { onMount } from "svelte";
 import type { Locale } from "../../constants/locales";
-import SiteHeader from "./SiteHeader.svelte";
-export let lang: Locale = "zh_CN";
-const { t } = provideTranslations(lang);
-import { onMount, tick } from "svelte";
-import ArticleArchive from "./ArticleArchive.svelte";
-import ArticleReader from "./ArticleReader.svelte";
-import TerminalIcon from "./TerminalIcon.svelte";
-import BrandIcon from "./BrandIcon.svelte";
-import SeriesExplorer from "./SeriesExplorer.svelte";
-import KnowledgeAtlas from "./KnowledgeAtlas.svelte";
-import SourceDock from "./SourceDock.svelte";
-import ProfileDossier from "./ProfileDossier.svelte";
-import WelcomePortal from "./WelcomePortal.svelte";
-import { navigationBeacon, revealSequence } from "./motion";
-import { selectionRail } from "./interaction-motion";
-import { surfaceFeedback } from "./surface-feedback";
-import { loadStylesheet } from "../../lib/content/article-loader";
-import { loadContributionFeed } from "../../lib/contributions/feed-cache";
-import type {
-	ArchivePost,
-	ArchiveSeries,
-	ContributionActivitySnapshot,
-	ContributionDetailsSnapshot,
-} from "./types";
-import type { ContributionProject, ProfileConfig } from "../../types/config";
-
-export let posts: ArchivePost[];
-export let series: ArchiveSeries[];
-export let projects: ContributionProject[];
-export let activity: ContributionActivitySnapshot;
-export let initialDetails: ContributionDetailsSnapshot;
-export let detailsUrl: string;
-export let profile: ProfileConfig;
-
+import type { Section } from "../../lib/content/navigation";
 import {
-	contributionUrl,
-	resolveContributionSelection,
-} from "../../lib/contributions/navigation";
-import {
+	isWelcomeLocation,
+	resolveOrbitalLocation,
 	sectionPaths,
 	welcomePath,
-	resolveOrbitalLocation,
-	isWelcomeLocation,
-	type Section,
 } from "../../lib/content/navigation";
+import type {
+	ContributionActivitySnapshot,
+	ContributionDetailsSnapshot,
+} from "../../lib/contributions/types";
+import type { ContributionProject, ProfileConfig } from "../../types/config";
+import type { ArchivePost, ArchiveSeries } from "./types";
+import { createTranslations } from "../../features/orbital/i18n";
+import { provideTranslations } from "../../features/orbital/i18n/context";
+import { siteConfig } from "../../config";
 import {
-	createDeferredNavigation,
-	WELCOME_RETURN_DURATION,
-} from "../../lib/content/navigation-transition";
-export let initialSection: Section = "articles";
-export let initialSeries = "";
-export let initialProject = "";
-export let localePrefix = "";
-export let notFound = false;
-export let initialWelcome = false;
-export let hasArticle = false;
-export let stylesheets: Partial<Record<Section | "reading", string>> = {};
-let surfaceRequest = 0;
-function warmContributions() {
-	void loadContributionFeed(detailsUrl, initialDetails.syncedAt).catch(
-		() => {},
-	);
+	hydrateVnProgress,
+	recordArticleRead,
+} from "../../features/orbital/vn-progress";
+import YuzuAnimatedStage from "../yuzusoft/YuzuAnimatedStage.svelte";
+import YuzuHeaderRibbon from "../yuzusoft/YuzuHeaderRibbon.svelte";
+import YuzuBottomHud from "../yuzusoft/YuzuBottomHud.svelte";
+import YuzuFiligreeFrame from "../yuzusoft/YuzuFiligreeFrame.svelte";
+import WelcomePortal from "./WelcomePortal.svelte";
+import ArticleArchive from "./ArticleArchive.svelte";
+import SeriesExplorer from "./SeriesExplorer.svelte";
+import KnowledgeAtlas from "./KnowledgeAtlas.svelte";
+import ContributionControl from "./ContributionControl.svelte";
+import ProfileDossier from "./ProfileDossier.svelte";
+import ArticleReader from "./ArticleReader.svelte";
+import ConfigModal from "./ConfigModal.svelte";
+import TerminalIcon from "./TerminalIcon.svelte";
+
+interface Props {
+	lang: Locale;
+	posts: ArchivePost[];
+	series: ArchiveSeries[];
+	projects: ContributionProject[];
+	activity: ContributionActivitySnapshot;
+	initialDetails: ContributionDetailsSnapshot;
+	detailsUrl: string;
+	profile: ProfileConfig;
+	initialSection?: Section;
+	initialSeries?: string;
+	initialProject?: string;
+	localePrefix?: string;
+	notFound?: boolean;
+	initialWelcome?: boolean;
+	hasArticle?: boolean;
+	stylesheets?: Record<string, string>;
 }
-async function prepareSection(next: Section) {
-	if (next === "code") warmContributions();
-	const request = ++surfaceRequest;
-	try {
-		const href = stylesheets[next];
-		if (href) await loadStylesheet(new URL(href, location.origin).href);
-	} catch {
-		if (request === surfaceRequest)
-			location.assign(localePrefix + sectionPaths[next]);
-		return false;
-	}
-	return request === surfaceRequest;
+
+const {
+	lang,
+	posts,
+	series,
+	projects,
+	activity,
+	initialDetails,
+	detailsUrl,
+	profile,
+	initialSection = "articles",
+	initialSeries = "",
+	initialProject = "",
+	localePrefix = "",
+	notFound = false,
+	initialWelcome = false,
+	hasArticle = false,
+	stylesheets = {},
+}: Props = $props();
+
+provideTranslations(lang);
+const t = $derived(createTranslations(lang).t);
+
+let welcome = $state(initialWelcome);
+let section = $state<Section>(initialSection);
+let theme = $state<"daylight" | "astral">("daylight");
+let motionEnabled = $state(true);
+
+let category = $state("");
+let tag = $state("");
+let query = $state("");
+let seriesFilter = $state("");
+let sort = $state<"newest" | "oldest">("newest");
+
+function collectSeriesPosts(slug: string): string[] {
+	const entry = series.find((s) => s.slug === slug);
+	if (!entry) return [];
+	const children = series
+		.filter((s) => s.parent === slug)
+		.flatMap((c) => collectSeriesPosts(c.slug));
+	return [...new Set([...children, ...(entry.posts ?? [])])];
 }
-let welcome = initialWelcome;
-let archiveArrival = false;
-let welcomeArrival = false;
-let returningToWelcome = false;
-let welcomePortal: WelcomePortal;
-let hydrated = false;
-let mainElement: HTMLElement;
-const navigation: {
-	id: Section;
-	label: string;
-	icon: string;
-	kicker: string;
-	title: string;
-}[] = [
-	{
-		id: "code",
-		label: t("开源"),
-		icon: "code",
-		kicker: t("开源 / 协作"),
-		title: t("任务日志"),
-	},
-	{
-		id: "articles",
-		label: t("文章"),
-		icon: "article",
-		kicker: t("写作 / 档案"),
-		title: t("文章档案"),
-	},
-	{
-		id: "series",
-		label: t("系列"),
-		icon: "series",
-		kicker: t("系列 / 目录"),
-		title: t("探索路径"),
-	},
-	{
-		id: "graph",
-		label: t("地图"),
-		icon: "graph",
-		kicker: t("知识 / 关联"),
-		title: t("知识地图"),
-	},
-	{
-		id: "about",
-		label: t("关于"),
-		icon: "about",
-		kicker: t("作者 / {v0}", { v0: profile.name.toUpperCase() }),
-		title: t("关于我"),
-	},
-];
-let section: Section = initialSection;
-let query = "";
-let category = "all";
-let seriesFilter = initialSeries;
-let returnPath = `${localePrefix}${sectionPaths.articles}`;
-let readerTrigger: HTMLElement | null = null;
-let resetKey = 0;
-let reader: ArticleReader;
-let sourceProject = initialProject;
-let sourceRecord = "";
-let sourceKind = "all";
-let sourceDashboard = !initialProject;
-let sourceDock: SourceDock;
-let searchInput: HTMLInputElement;
-let systemReducedMotion = true;
-let effectsEnabled = true;
-let motionReady = false;
-let pageVisible = true;
-let notFoundPath = "";
-let readerOpen = false;
-let finePointer = false;
-let cameraX = 0;
-let cameraY = 0;
-let cameraFrame = 0;
-const welcomeReturn = createDeferredNavigation(
-	finishWelcomeReturn,
-	WELCOME_RETURN_DURATION,
+
+let selectedPostSlug = $state(posts[0]?.slug ?? "");
+let selectedSeriesSlug = $state(
+	initialSeries ||
+		series.find(
+			(entry) => !entry.parent && collectSeriesPosts(entry.slug).length > 0,
+		)?.slug ||
+		series[0]?.slug ||
+		"",
 );
-$: reducedMotion = systemReducedMotion || !effectsEnabled;
-$: if (reducedMotion) archiveArrival = false;
-$: if (reducedMotion && returningToWelcome) welcomeReturn.finish();
-$: ambientPaused = readerOpen || !pageVisible;
-$: activeSection =
-	navigation.find((item) => item.id === section) ?? navigation[0];
-const descriptions: Record<Section, string> = {
-	articles: "",
-	series: "",
-	graph: "",
-	code: "",
-	about: t("记录系统的内部世界。"),
-};
-function setSection(next: Section, preserveQuery = false) {
-	welcome = false;
-	section = next;
-	const projectName =
-		next === "code"
-			? projects.find((item) => item.id === sourceProject)?.name
-			: "";
-	const path =
-		next === "code"
-			? contributionUrl(
-					sourceProject || "",
-					sourceRecord,
-					sourceKind,
-					localePrefix,
-				)
-			: localePrefix + sectionPaths[next];
-	if (
-		window.location.pathname !== path ||
-		(!preserveQuery && window.location.search) ||
-		window.location.hash
-	)
-		history.pushState(null, "", path);
-	document.title = `${projectName || navigation.find((item) => item.id === next)?.title} · Miao's Blog`;
-}
+let graphFocusSeries = $state("");
+let selectedProjectId = $state(initialProject || projects[0]?.id || "");
+let contributionMode = $state<"activity" | "archive">("activity");
+let details = $state<ContributionDetailsSnapshot>(initialDetails);
+let detailsLoaded = false;
 
-function sourceNavigate(project: string, record: string, kind: string) {
-	sourceProject = project;
-	sourceRecord = record;
-	sourceKind = kind;
-	const path = contributionUrl(project, record, kind, localePrefix);
-	if (window.location.pathname + window.location.search !== path)
-		history.pushState(null, "", path);
-}
+let configModal: ConfigModal | undefined = $state();
+let articleReader: ArticleReader | undefined = $state();
+let searchOpen = $state(false);
+let systemReducedMotion = $state(false);
+let searchInputEl: HTMLInputElement | undefined = $state();
 
-async function navigate(next: Section) {
-	if (!(await prepareSection(next))) return false;
-	if (next === "code") {
-		sourceProject = undefined;
-		sourceRecord = "";
-		sourceKind = "all";
-		sourceDashboard = true;
+const rssHref = $derived(lang === "en" ? "/en/rss.xml" : "/rss.xml");
+
+const stageScene = $derived.by<
+	"title" | "rooftop" | "classroom" | "cafe" | "flowchart"
+>(() => {
+	if (welcome) return "title";
+	if (section === "graph") return "flowchart";
+	if (section === "articles") return "classroom";
+	if (section === "code") return "cafe";
+	return "rooftop";
+});
+
+const sectionBanner = $derived.by(() => {
+	switch (section) {
+		case "articles":
+			return { code: "SCENE LOAD", title: t("文章回想") };
+		case "series":
+			return { code: "STORY ROUTES", title: t("剧情路线") };
+		case "graph":
+			return { code: "FLOWCHART", title: t("知识星图") };
+		case "code":
+			return { code: "EXTRA QUESTS", title: t("开源委托") };
+		case "about":
+			return { code: "CHARACTER", title: t("角色档案") };
 	}
-	setSection(next);
-	if (next === "articles") resetFilters();
-	return true;
+});
+
+const categories = $derived.by(() => {
+	const set = new Set<string>([""]);
+	for (const post of posts) {
+		if (post.category) set.add(post.category);
+	}
+	return [...set];
+});
+
+const filteredPosts = $derived.by(() => {
+	const q = query.trim().toLowerCase();
+	const list = posts.filter((post) => {
+		if (category && post.category !== category) return false;
+		if (tag && !post.tags.includes(tag)) return false;
+		if (seriesFilter) {
+			const matchDirect = post.series === seriesFilter;
+			const matchInTree = collectSeriesPosts(seriesFilter).includes(post.slug);
+			if (!matchDirect && !matchInTree) return false;
+		}
+		if (q) {
+			const hay =
+				`${post.title} ${post.description} ${post.excerpt} ${post.category} ${post.tags.join(" ")} ${post.seriesTitle}`.toLowerCase();
+			if (!hay.includes(q)) return false;
+		}
+		return true;
+	});
+	return sort === "newest" ? list : [...list].reverse();
+});
+
+const selectedPost = $derived(
+	filteredPosts.find((p) => p.slug === selectedPostSlug) ?? filteredPosts[0],
+);
+
+const filterLabel = $derived.by(() => {
+	const parts: string[] = [];
+	if (query.trim()) parts.push(`${t("搜索")}：${query.trim()}`);
+	if (tag) parts.push(`#${tag}`);
+	if (seriesFilter) {
+		const found = series.find((s) => s.slug === seriesFilter);
+		parts.push(found?.title || seriesFilter);
+	}
+	return parts.join(" · ");
+});
+
+const searchResults = $derived.by(() => {
+	const q = query.trim().toLowerCase();
+	if (!q) return posts.slice(0, 8);
+	return posts
+		.filter((post) =>
+			`${post.title} ${post.description} ${post.tags.join(" ")} ${post.seriesTitle}`
+				.toLowerCase()
+				.includes(q),
+		)
+		.slice(0, 10);
+});
+
+function sectionHref(target: Section): string {
+	if (target === "code" && selectedProjectId) {
+		return `${localePrefix}/contribution/${selectedProjectId}/`;
+	}
+	return `${localePrefix}${sectionPaths[target]}`;
 }
 
-async function enterArchive(animated = false) {
-	archiveArrival = animated && !reducedMotion;
-	if (!(await navigate("code"))) return;
-	await tick();
-	window.scrollTo({ top: 0, behavior: "instant" });
-	mainElement?.focus({ preventScroll: true });
+function pushUrl(url: string) {
+	if (typeof window === "undefined") return;
+	if (window.location.pathname + window.location.search !== url) {
+		window.history.pushState({}, "", url);
+	}
 }
 
-function cancelWelcomeReturn() {
-	welcomeReturn.cancel();
-	returningToWelcome = false;
-	welcomeArrival = false;
+function applyTheme(next: "daylight" | "astral") {
+	theme = next;
+	if (typeof document !== "undefined") {
+		document.documentElement.dataset.theme = next;
+		const meta = document.querySelector('meta[name="theme-color"]');
+		if (meta) {
+			meta.setAttribute("content", next === "daylight" ? "#e4f0ff" : "#161329");
+		}
+	}
+	try {
+		localStorage.setItem("orbital:theme", next);
+	} catch {}
 }
 
-async function finishWelcomeReturn() {
-	const animated = !reducedMotion;
-	const path = localePrefix + welcomePath;
-	if (
-		window.location.pathname + window.location.search + window.location.hash !==
-		path
-	)
-		history.pushState(null, "", path);
-	restoreLocation();
-	welcomeArrival = animated;
-	resetCamera();
-	await tick();
-	window.scrollTo({ top: 0, behavior: "instant" });
-	welcomePortal?.focusMain();
-}
-
-function returnToWelcome(event: MouseEvent) {
-	if (
-		notFound ||
-		event.button !== 0 ||
-		event.metaKey ||
-		event.ctrlKey ||
-		event.shiftKey ||
-		event.altKey
-	)
-		return;
-	event.preventDefault();
-	if (welcome || returningToWelcome) return;
-	returningToWelcome = true;
-	archiveArrival = false;
-	welcomeReturn.start(reducedMotion);
-}
-
-async function openAuthor() {
-	if (!(await navigate("about"))) return;
-	await tick();
-	window.scrollTo({ top: 0, behavior: "instant" });
+function toggleTheme() {
+	applyTheme(theme === "daylight" ? "astral" : "daylight");
 }
 
 function toggleMotion() {
-	effectsEnabled = !effectsEnabled;
+	motionEnabled = !motionEnabled;
 	try {
-		localStorage.setItem("orbital:motion", effectsEnabled ? "on" : "off");
-	} catch {
-		/* Motion still works when storage is unavailable. */
+		localStorage.setItem("orbital:motion", motionEnabled ? "on" : "off");
+	} catch {}
+}
+
+async function ensureContributionDetails() {
+	if (detailsLoaded || typeof fetch === "undefined") return;
+	detailsLoaded = true;
+	try {
+		const res = await fetch(detailsUrl);
+		if (res.ok) details = await res.json();
+	} catch {}
+}
+
+function navigateToSection(
+	target: Section,
+	options?: { series?: string; project?: string },
+) {
+	welcome = false;
+	section = target;
+	if (options?.series) {
+		if (target === "series") selectedSeriesSlug = options.series;
+		if (target === "graph") graphFocusSeries = options.series;
+	}
+	if (options?.project) selectedProjectId = options.project;
+	if (target === "code") void ensureContributionDetails();
+	pushUrl(
+		target === "code" && selectedProjectId
+			? `${localePrefix}/contribution/${selectedProjectId}/`
+			: `${localePrefix}${sectionPaths[target]}`,
+	);
+}
+
+function handleNavClick(event: MouseEvent, target: Section) {
+	if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+	event.preventDefault();
+	navigateToSection(target);
+}
+
+function returnToTitle(event?: MouseEvent) {
+	if (event) {
+		if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey)
+			return;
+		event.preventDefault();
+	}
+	welcome = true;
+	pushUrl(`${localePrefix}/hello-world/`);
+}
+
+function openPost(post: ArchivePost) {
+	selectedPostSlug = post.slug;
+	recordArticleRead(post.slug, post.title, post.url);
+	pushUrl(post.url);
+	void articleReader?.open(post);
+}
+
+function closeReader() {
+	if (welcome) {
+		pushUrl(`${localePrefix}/hello-world/`);
+	} else {
+		pushUrl(sectionHref(section));
 	}
 }
 
-function moveCamera(event: PointerEvent) {
-	if (
-		reducedMotion ||
-		ambientPaused ||
-		!finePointer ||
-		window.innerWidth < 1000 ||
-		event.pointerType !== "mouse"
-	)
-		return;
-	cancelAnimationFrame(cameraFrame);
-	cameraFrame = requestAnimationFrame(() => {
-		if (reducedMotion || ambientPaused || !finePointer) return;
-		cameraX =
-			(Math.max(0, Math.min(1, event.clientX / window.innerWidth)) - 0.5) * -14;
-		cameraY =
-			(Math.max(0, Math.min(1, event.clientY / window.innerHeight)) - 0.5) *
-			-10;
-	});
+function openByUrl(url: string) {
+	const found = posts.find((p) => p.url === url);
+	if (found) {
+		welcome = false;
+		section = "articles";
+		openPost(found);
+	} else {
+		navigateToSection("articles");
+	}
 }
 
-function resetCamera() {
-	if (typeof window === "undefined") return;
-	cancelAnimationFrame(cameraFrame);
-	cameraX = 0;
-	cameraY = 0;
+function openSeriesInArchive(entry: ArchiveSeries) {
+	seriesFilter = entry.slug;
+	category = "";
+	tag = "";
+	query = "";
+	navigateToSection("articles");
 }
 
-$: if (reducedMotion || !finePointer) resetCamera();
+function openSeriesInGraph(entry: ArchiveSeries) {
+	graphFocusSeries = entry.parent || entry.slug;
+	navigateToSection("graph", { series: entry.parent || entry.slug });
+}
 
 function resetFilters() {
+	category = "";
+	tag = "";
 	query = "";
-	category = "all";
 	seriesFilter = "";
-	resetKey++;
 }
 
-async function filterSeries(slug: string) {
-	if (!(await prepareSection("articles"))) return;
-	section = "articles";
-	resetFilters();
-	seriesFilter = slug;
-	history.pushState(
-		null,
-		"",
-		`${localePrefix}/series/${encodeURIComponent(slug)}/`,
-	);
-	document.title = `${series.find((item) => item.slug === slug)?.title} · Miao's Blog`;
-}
+onMount(() => {
+	hydrateVnProgress();
 
-async function search(value: string, submitted = false) {
-	const fromWelcome = welcome;
-	query = value;
-	if (fromWelcome && !submitted) return;
-	if (!(await prepareSection("articles"))) return;
-	if (fromWelcome || section !== "articles") {
-		category = "all";
+	try {
+		const savedTheme = localStorage.getItem("orbital:theme");
+		applyTheme(savedTheme === "astral" ? "astral" : "daylight");
+		systemReducedMotion = window.matchMedia(
+			"(prefers-reduced-motion: reduce)",
+		).matches;
+		const savedMotion = localStorage.getItem("orbital:motion");
+		if (savedMotion === "off" || systemReducedMotion) motionEnabled = false;
+	} catch {
+		applyTheme("daylight");
 	}
-	seriesFilter = "";
-	setSection("articles", true);
-	storeFilters();
-	if (fromWelcome) {
-		await tick();
-		searchInput?.focus({ preventScroll: true });
+
+	if (hasArticle) {
+		const currentPath =
+			document.body.dataset.articlePath || window.location.pathname;
+		const matched = posts.find((p) => p.url === currentPath);
+		if (matched) {
+			welcome = false;
+			section = "articles";
+			recordArticleRead(matched.slug, matched.title, matched.url);
+			void articleReader?.open(matched);
+		}
 	}
-}
 
-function openReader(post: ArchivePost, heading?: string) {
-	if (!readerOpen) {
-		returnPath = window.location.pathname + window.location.search;
-		readerTrigger =
-			document.activeElement instanceof HTMLElement
-				? document.activeElement
-				: null;
+	if (section === "code") {
+		void ensureContributionDetails();
 	}
-	const path = post.url + (heading ? `#${encodeURIComponent(heading)}` : "");
-	if (window.location.pathname + window.location.hash !== path)
-		history.pushState({ orbitalReader: true }, "", path);
-	document.title = `${post.title} · Miao's Blog`;
-	void reader.open(post, heading);
-}
-function readerClosed() {
-	if (history.state?.orbitalReader) history.back();
-	else {
-		history.replaceState(null, "", returnPath);
-		restoreLocation();
-	}
-	if (readerTrigger?.isConnected) readerTrigger.focus({ preventScroll: true });
-	else mainElement?.focus({ preventScroll: true });
-}
 
-function clearFilters() {
-	resetFilters();
-	setSection("articles");
-}
+	const onKeyDown = (event: KeyboardEvent) => {
+		if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "k") {
+			event.preventDefault();
+			searchOpen = !searchOpen;
+			if (searchOpen) {
+				requestAnimationFrame(() => searchInputEl?.focus());
+			}
+		} else if (event.key === "Escape" && searchOpen) {
+			searchOpen = false;
+		}
+	};
 
-function storeFilters() {
-	const params = new URLSearchParams();
-	if (query) params.set("q", query);
-	if (category !== "all") params.set("category", category);
-	history.replaceState(
-		null,
-		"",
-		`${localePrefix}${sectionPaths.articles}${params.size ? `?${params}` : ""}`,
-	);
-}
-
-function shortcuts(event: KeyboardEvent) {
-	if (
-		(event.ctrlKey || event.metaKey) &&
-		event.key.toLowerCase() === "k" &&
-		!readerOpen
-	) {
-		event.preventDefault();
-		searchInput?.focus();
-	}
-}
-
-function restoreLocation() {
-	surfaceRequest++;
-	cancelWelcomeReturn();
-	welcome =
-		!notFound &&
-		isWelcomeLocation(
+	const onPopState = () => {
+		const isWelcome = isWelcomeLocation(
 			window.location.pathname,
 			window.location.search,
 			localePrefix,
 		);
-	if (welcome) {
-		welcomePortal?.cancelDeparture();
-		query = "";
-		if (readerOpen) reader.close(false);
-		document.title = t("欢迎登站 · Miao's Blog");
-		return;
-	}
-	const target = resolveOrbitalLocation(
-		window.location.pathname,
-		posts,
-		localePrefix,
-	);
-	if (target.post) {
-		document.title = `${target.post.title} · Miao's Blog`;
-		let heading: string | undefined;
-		try {
-			heading = decodeURIComponent(window.location.hash.slice(1)) || undefined;
-		} catch {
-			/* Ignore malformed fragments. */
-		}
-		void reader.open(target.post as ArchivePost, heading);
-	} else {
-		section = target.section;
-		if (section === "code") {
-			sourceProject = target.contributionProject;
-			const selection = resolveContributionSelection(window.location.search);
-			sourceRecord = selection.record;
-			sourceKind = selection.kind;
-			sourceDashboard = !sourceProject && !sourceRecord;
-		}
-		seriesFilter = target.series;
+		const loc = resolveOrbitalLocation(
+			window.location.pathname,
+			posts,
+			localePrefix,
+		);
 		const params = new URLSearchParams(window.location.search);
-		query = params.get("q") || params.get("tag") || "";
-		category = params.get("category") || "all";
-		if (readerOpen) reader.close(false);
-		const projectTitle =
-			section === "code"
-				? projects.find((item) => item.id === sourceProject)?.name
-				: "";
-		const locationTitle =
-			notFound && window.location.pathname === notFoundPath
-				? t("页面未找到")
-				: projectTitle ||
-					series.find((item) => item.slug === seriesFilter)?.title ||
-					navigation.find((item) => item.id === section)?.title;
-		document.title = `${locationTitle} · Miao's Blog`;
-	}
-}
+		if (loc.post) {
+			welcome = false;
+			void articleReader?.open(loc.post);
+			return;
+		}
+		articleReader?.close(false);
+		welcome = isWelcome;
+		section = loc.section;
+		if (loc.series) selectedSeriesSlug = loc.series;
+		if (loc.contributionProject) selectedProjectId = loc.contributionProject;
+		category = params.get("category") || "";
+		tag = params.get("tag") || "";
+		query = params.get("q") || "";
+	};
 
-onMount(() => {
-	hydrated = true;
-	document.body.classList.add("orbital-ready");
-	if (notFound) notFoundPath = window.location.pathname;
-	restoreLocation();
-	window.addEventListener("popstate", restoreLocation);
-	const media = window.matchMedia("(prefers-reduced-motion: reduce)");
-	const pointer = window.matchMedia("(hover: hover) and (pointer: fine)");
-	const updatePointer = () => {
-		finePointer = pointer.matches;
-	};
-	const updateMotion = () => {
-		systemReducedMotion = media.matches;
-	};
-	const updateVisibility = () => {
-		pageVisible = !document.hidden;
-	};
-	try {
-		effectsEnabled = localStorage.getItem("orbital:motion") !== "off";
-	} catch {
-		/* Use the system preference. */
-	}
-	updateMotion();
-	updatePointer();
-	updateVisibility();
-	motionReady = true;
-	media.addEventListener("change", updateMotion);
-	pointer.addEventListener("change", updatePointer);
-	document.addEventListener("visibilitychange", updateVisibility);
+	window.addEventListener("keydown", onKeyDown);
+	window.addEventListener("popstate", onPopState);
 	return () => {
-		cancelWelcomeReturn();
-		window.removeEventListener("popstate", restoreLocation);
-		media.removeEventListener("change", updateMotion);
-		pointer.removeEventListener("change", updatePointer);
-		cancelAnimationFrame(cameraFrame);
-		document.removeEventListener("visibilitychange", updateVisibility);
-		document.body.classList.remove("reader-open");
+		window.removeEventListener("keydown", onKeyDown);
+		window.removeEventListener("popstate", onPopState);
 	};
 });
 </script>
 
-<svelte:window onkeydown={shortcuts} onpointermove={moveCamera} onblur={resetCamera} onresize={resetCamera}/>
+<a class="skip-link" href="#yuzu-main">{t("跳到文章")}</a>
 
-<div class="station-scene" class:welcome-scene={welcome} class:motion-running={motionReady && !reducedMotion} class:motion-idle={ambientPaused} style={`--camera-x:${cameraX}px;--camera-y:${cameraY}px`} aria-hidden="true"></div>
-<div class="station-shade" class:welcome-shade={welcome} aria-hidden="true"></div>
-<div class="station-atmosphere" class:motion-running={motionReady && !reducedMotion} class:motion-idle={ambientPaused} style={`--camera-x:${cameraX}px;--camera-y:${cameraY}px`} aria-hidden="true">
-  {#each [0, 1, 2, 3, 4] as mote}<span style={`--mote-x:${[19,39,66,83,94][mote]}%;--mote-y:${[73,40,83,33,65][mote]}%;--mote-time:${[13,17,19,15,21][mote]}s;--mote-delay:${mote * -3}s`}></span>{/each}
-  {#each [0, 1, 2] as mote}<span class="atmosphere-near" style={`--mote-x:${[7,76,96][mote]}%;--mote-y:${[32,17,79][mote]}%;--mote-time:${[23,29,26][mote]}s;--mote-delay:${mote * -7}s`}></span>{/each}
-  <i class="station-edge-signal"></i>
+<!-- Full-Bleed Animated 2.5D Visual Novel Background Stage -->
+<YuzuAnimatedStage scene={stageScene} {theme} {motionEnabled} />
+
+<div class="terminal-shell yuzu-app-shell">
+	{#if notFound}
+		<main id="yuzu-main" class="yuzu-app-body" style="align-items:center; justify-content:center;">
+			<YuzuFiligreeFrame variant="card" class="yuzu-adv-frame" style="max-width:520px; text-align:center;">
+				<h1>{"404"}</h1>
+				<p>{t("页面未找到")}</p>
+				<button type="button" class="yuzu-btn-pink" onclick={() => returnToTitle()}>
+					{t("返回标题")}
+				</button>
+			</YuzuFiligreeFrame>
+		</main>
+	{:else if welcome}
+		<main id="yuzu-main" style="flex:1; display:flex; min-height:0;">
+			<WelcomePortal
+				{lang}
+				{localePrefix}
+				authorName={profile.name}
+				authorAvatar={profile.avatar || "/images/orbital/author-avatar-210.webp"}
+				authorBio={profile.bio || ""}
+				{theme}
+				{motionEnabled}
+				onEnterSection={(target) => navigateToSection(target)}
+				onContinue={openByUrl}
+				onToggleTheme={toggleTheme}
+				onToggleMotion={toggleMotion}
+				onOpenConfig={() => configModal?.open()}
+			/>
+		</main>
+	{:else}
+		<YuzuHeaderRibbon
+			{lang}
+			code={sectionBanner.code}
+			title={sectionBanner.title}
+			{theme}
+			{searchOpen}
+			onToggleTheme={toggleTheme}
+			onOpenSearch={() => {
+				searchOpen = true;
+				requestAnimationFrame(() => searchInputEl?.focus());
+			}}
+			onOpenConfig={() => (configOpen = true)}
+			onReturnTitle={() => returnToTitle()}
+		/>
+
+		<main id="yuzu-main" class="yuzu-app-body">
+			{#if section === "articles"}
+				<ArticleArchive
+					{lang}
+					posts={filteredPosts}
+					selected={selectedPost}
+					{category}
+					{sort}
+					{categories}
+					{filterLabel}
+					onSelect={(slug) => (selectedPostSlug = slug)}
+					onOpen={openPost}
+					onCategory={(val) => (category = val)}
+					onToggleSort={() => (sort = sort === "newest" ? "oldest" : "newest")}
+					onOpenSeries={(slug) => navigateToSection("series", { series: slug })}
+					onResetFilters={resetFilters}
+				/>
+			{:else if section === "series"}
+				<SeriesExplorer
+					{lang}
+					{series}
+					{posts}
+					selectedSlug={selectedSeriesSlug}
+					onSelect={(slug) => {
+						selectedSeriesSlug = slug;
+						pushUrl(`${localePrefix}${sectionPaths.series}`);
+					}}
+					onOpenPost={openPost}
+					onOpenInArchive={openSeriesInArchive}
+					onOpenInGraph={openSeriesInGraph}
+				/>
+			{:else if section === "graph"}
+				<KnowledgeAtlas
+					{lang}
+					{posts}
+					{series}
+					focusSeriesSlug={graphFocusSeries}
+					onOpenPost={openPost}
+					onOpenSeries={(slug) => navigateToSection("series", { series: slug })}
+				/>
+			{:else if section === "code"}
+				<ContributionControl
+					{lang}
+					{projects}
+					{activity}
+					{details}
+					selectedProjectId={selectedProjectId}
+					mode={contributionMode}
+					onSelectProject={(id) => {
+						selectedProjectId = id;
+						pushUrl(`${localePrefix}/contribution/${id}/`);
+					}}
+					onModeChange={(m) => (contributionMode = m)}
+				/>
+			{:else if section === "about"}
+				<ProfileDossier
+					{lang}
+					{profile}
+					onReadArticles={() => navigateToSection("articles")}
+					onOpenSeries={() => navigateToSection("series")}
+					onOpenContributions={() => navigateToSection("code")}
+				/>
+			{/if}
+		</main>
+
+		<YuzuBottomHud
+			{lang}
+			{localePrefix}
+			{section}
+			{motionEnabled}
+			{rssHref}
+			authorName={profile.name}
+			authorAvatar={profile.avatar || "/images/orbital/author-avatar-210.webp"}
+			onNavigateSection={handleNavClick}
+			onReturnTitle={returnToTitle}
+			onOpenConfig={() => (configOpen = true)}
+			onToggleMotion={toggleMotion}
+			{sectionHref}
+		/>
+	{/if}
 </div>
-{#if welcome}
-  <WelcomePortal bind:this={welcomePortal} bind:searchInput {query} onSearch={search} {localePrefix} {reducedMotion} {motionReady} {ambientPaused} {systemReducedMotion} {toggleMotion} {cameraX} {cameraY} arriving={welcomeArrival} onReturn={returnToWelcome} onEnter={enterArchive} author={profile.name}/>
-{:else}
-<a class="skip-link" href="#terminal-main">{t("跳到文章")}</a>
 
-<div class="terminal-shell" use:surfaceFeedback={motionReady && !reducedMotion} class:station-arriving={archiveArrival} class:station-returning={returningToWelcome} inert={returningToWelcome} aria-busy={returningToWelcome} style={`--welcome-return-duration:${WELCOME_RETURN_DURATION}ms`} onanimationend={(event) => { if (event.target === event.currentTarget) archiveArrival = false; }} class:motion-ready={motionReady} class:motion-paused={reducedMotion} class:ambient-paused={ambientPaused} class:archive-view={section === 'articles'} class:series-view={section === 'series'} class:graph-view={section === 'graph'} class:source-view={section === 'code'} class:about-view={section === 'about'}>
-  <svg class="terminal-orbit" viewBox="0 0 1600 1000" preserveAspectRatio="none" aria-hidden="true"><g class="orbit-rail"><path d="M136 123C38 280 20 705 143 902"/><path d="M127 121C24 305 17 716 137 907"/><path class="orbit-transmission" d="M136 123C38 280 20 705 143 902" pathLength="1"/><circle cx="136" cy="123" r="5"/><circle cx="143" cy="902" r="5"/></g><path class="orbit-ground" d="M215 950H1450l75-75"/></svg>
-  <SiteHeader {localePrefix} {reducedMotion} {query} bind:searchInput onReturn={returnToWelcome} onSearch={search}/>
+<!-- Search Overlay Palette (Ctrl K) -->
+{#if searchOpen}
+	<div
+		class="yuzu-search-backdrop"
+		role="presentation"
+		onclick={(e) => {
+			if (e.target === e.currentTarget) searchOpen = false;
+		}}
+	>
+		<YuzuFiligreeFrame variant="card" class="yuzu-search-modal">
+			<div class="yuzu-search-input-row">
+				<TerminalIcon name="search" size={16} />
+				<input
+					bind:this={searchInputEl}
+					type="search"
+					bind:value={query}
+					placeholder={t("搜索文章标题、标签或系列…")}
+					aria-label={t("搜索文章")}
+				/>
+				<button
+					type="button"
+					class="yuzu-btn-cream"
+					onclick={() => (searchOpen = false)}
+				>
+					{"ESC"}
+				</button>
+			</div>
 
-  <div class="terminal-workspace">
-    <aside class="terminal-sidebar">
-      <p class="sidebar-label">{t("导航")}</p>
-      <nav class="primary-nav" aria-label={t("主导航")} use:navigationBeacon={section}>
-        <span class="nav-tracer" aria-hidden="true"></span>
-        {#each navigation as item, index}
-          <a href={localePrefix + sectionPaths[item.id]} class:active={section === item.id} aria-current={section === item.id ? "page" : undefined} onpointerenter={() => { if (item.id === 'code') warmContributions(); }} onfocus={() => { if (item.id === 'code') warmContributions(); }} onclick={(event) => { if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return; event.preventDefault(); navigate(item.id); }}>
-            <i class="nav-lock" aria-hidden="true"></i>
-            <TerminalIcon name={item.icon} size={20}/><span>{item.label}</span><small aria-hidden="true">{String(index + 1).padStart(2, "0")}</small>
-          </a>
-        {/each}
-      </nav>
-      <button class="sidebar-note author-entry" aria-label={t("关于作者：{v0}", { v0: profile.name })} onclick={openAuthor}>
-        <span class="sidebar-avatar" aria-hidden="true">
-          {#if profile.avatar}<picture><source media="(min-width: 651px)" srcset={profile.avatarSrcSet || profile.avatar} sizes="(max-height: 900px) 80px, 180px"/><img src="data:image/gif;base64,R0lGODlhAQABAAD/ACwAAAAAAQABAAACADs=" alt="" width="180" height="180" decoding="async" loading="lazy"/></picture>{:else}<span>{profile.name.split(/\s+/).map((part) => part[0]).join('').slice(0, 2)}</span>{/if}
-        </span>
-        <span class="sidebar-author-copy"><strong>{profile.name}</strong></span>
-      </button>
-    </aside>
-
-    <main id="terminal-main" class="terminal-main" bind:this={mainElement} tabindex="-1" use:revealSequence={{key: section, enabled: motionReady && !reducedMotion, selector: ".project-port, .identity-field-copy, .identity-contact-text"}}>
-      {#if notFound}<p class="route-notice" role="status">{t("没有找到这个页面。你可以从文章档案继续探索。")}</p>{/if}
-      {#key section}
-      <span class="section-transfer" data-section={section} aria-hidden="true"><i></i></span>
-      <div class="archive-heading">
-        <div><p class="terminal-kicker"><span></span>{activeSection.kicker}</p><svelte:element this={(!hydrated && hasArticle) || readerOpen ? "p" : "h1"} class="heading-title">{activeSection.title}<span class="heading-mark" aria-hidden="true">/</span></svelte:element>{#if descriptions[section]}<p class="heading-description">{descriptions[section]}</p>{/if}</div>
-        {#if section === "articles"}
-          <div class="category-tabs" aria-label={t("文章分类")} use:selectionRail={{key: category, enabled: motionReady && !reducedMotion}}>
-            {#each [{ value: "all", label: t("全部") }, { value: "linux", label: "Linux" }, { value: "hardware", label: t("硬件设计") }] as tab}
-              <button data-topic={tab.value === 'all' ? undefined : tab.value} class:active={category === tab.value} aria-pressed={category === tab.value} onclick={() => { category = tab.value; seriesFilter = ""; setSection("articles"); storeFilters(); }}>{#if tab.value !== 'all'}<BrandIcon name={tab.value === 'linux' ? 'linux' : 'chip'} size={15} framed={false}/>{/if}{tab.label}</button>
-            {/each}
-            <span class="selection-rail" aria-hidden="true"></span>
-          </div>
-        {:else if section === "code"}
-          <nav class="source-mode-tabs" aria-label={t("切换开源视图")} use:selectionRail={{key: String(sourceDashboard), enabled: motionReady && !reducedMotion}}>
-            <button aria-pressed={sourceDashboard} onclick={() => sourceDock?.showControl()}>{t("任务控制台")}</button>
-            <button aria-pressed={!sourceDashboard} onclick={() => sourceDock?.showArchive()}>{t("记录档案")}</button>
-            <span class="selection-rail" aria-hidden="true"></span>
-          </nav>
-        {:else}<span class="section-coordinate">{t("Miao 的个人档案")}</span>{/if}
-      </div>
-      {/key}
-
-      {#if section === "articles"}
-        <ArticleArchive {posts} {series} {category} {query} {seriesFilter} {reducedMotion} {motionReady} {resetKey} {openReader} resetFilters={clearFilters}/>
-      {:else if section === "series"}
-        <SeriesExplorer {posts} {series} {reducedMotion} onRead={openReader} onBrowse={filterSeries}/>
-      {:else if section === "graph"}
-        <KnowledgeAtlas {posts} {series} {reducedMotion} onRead={openReader} onBrowse={filterSeries}/>
-      {:else if section === "code"}
-        <SourceDock bind:this={sourceDock} {projects} {activity} {initialDetails} {detailsUrl} {reducedMotion} bind:showDashboard={sourceDashboard} bind:projectId={sourceProject} bind:selectedId={sourceRecord} bind:kindFilter={sourceKind} onNavigate={sourceNavigate}/>
-      {:else}
-        <ProfileDossier {profile} onNavigate={navigate} onExplore={async (nextCategory) => { if (await navigate('articles')) { category = nextCategory; storeFilters(); } }}/>
-      {/if}
-    </main>
-  </div>
-
-  <footer class="terminal-footer"><span>Miao's Blog <i>·</i> Chen Miao</span><span class="footer-line" aria-hidden="true"></span><button class="motion-control" aria-label={systemReducedMotion ? t("系统已减少动态效果") : effectsEnabled ? t("暂停页面动效") : t("开启页面动效")} aria-pressed={!reducedMotion} disabled={systemReducedMotion} onclick={toggleMotion} title={systemReducedMotion ? t("跟随系统的减少动态效果设置") : t("切换页面动效")}><TerminalIcon name={reducedMotion ? 'play' : 'pause'} size={13}/><span>{reducedMotion ? t("动效暂停") : t("动效开启")}</span></button><a class="feed-link" href={localePrefix === '/en' ? '/en/rss.xml' : '/rss.xml'}>{t("订阅更新")}</a></footer>
-</div>
-
+			<div class="yuzu-search-results" role="list">
+				{#each searchResults as post (post.slug)}
+					<button
+						type="button"
+						class="yuzu-search-item"
+						onclick={() => {
+							searchOpen = false;
+							openPost(post);
+						}}
+					>
+						<strong>{post.title}</strong>
+						<time>{post.date}</time>
+					</button>
+				{:else}
+					<p class="yuzu-briefing-summary">{t("当前筛选下没有匹配的文章。")}</p>
+				{/each}
+			</div>
+		</YuzuFiligreeFrame>
+	</div>
 {/if}
 
-<ArticleReader bind:this={reader} {reducedMotion} bind:readerOpen onClosed={readerClosed} stylesheet={stylesheets.reading}/>
+<!-- System Config Modal (Always mounted so LanguageSwitcher aria-label exists on welcome!) -->
+<ConfigModal
+	bind:this={configModal}
+	{theme}
+	onSelectTheme={applyTheme}
+	reducedMotion={!motionEnabled}
+	{systemReducedMotion}
+	toggleMotion={toggleMotion}
+	{query}
+	onSearch={(val, submitted) => {
+		query = val;
+		if (submitted && val.trim()) {
+			welcome = false;
+			section = "articles";
+			configModal?.close();
+		}
+	}}
+	{localePrefix}
+/>
+
+<!-- NVL Article Reader Modal -->
+<ArticleReader
+	bind:this={articleReader}
+	reducedMotion={!motionEnabled}
+	onClosed={closeReader}
+	stylesheet={stylesheets?.reading}
+	{theme}
+	onToggleTheme={toggleTheme}
+/>

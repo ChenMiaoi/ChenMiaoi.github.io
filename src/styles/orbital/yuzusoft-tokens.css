@@ -1,0 +1,143 @@
+/* ============================================================================
+ * Yuzusoft Visual Novel Engine — Design Tokens (Daylight & Astral Night)
+ * Ground-up replacement for legacy Orbital terminal tokens.
+ * ============================================================================ */
+
+:root,
+:root[data-theme="daylight"] {
+	color-scheme: light;
+
+	--font-sans: "Orbital Noto Sans SC Variable", "Noto Sans SC Variable", "PingFang SC", "Microsoft YaHei", "Hiragino Sans GB", sans-serif;
+	--font-display: "Source Serif 4 Variable", "Orbital Noto Serif SC Variable", "Noto Serif SC Variable", "Songti SC", Georgia, serif;
+	--font-script: "Allura", "Source Serif 4 Variable", cursive;
+	--font-mono: "JetBrains Mono Variable", "Orbital Noto Sans SC Variable", monospace;
+
+	/* Legacy aliases preserved for reader/markdown compatibility */
+	--sans: var(--font-sans);
+	--display: var(--font-display);
+	--mono: var(--font-mono);
+
+	/* Core Yuzusoft Daylight Palette (Sakura Rooftop & Sunlit Classroom) */
+	--yuzu-bg-fallback: #e4f0ff;
+	--yuzu-ink: #362a48;
+	--yuzu-ink-strong: #271d38;
+	--yuzu-ink-muted: #685b7d;
+	--yuzu-ink-soft: #8d80a3;
+
+	--yuzu-pink: #ee6f9e;
+	--yuzu-pink-deep: #d95285;
+	--yuzu-pink-light: #ffbcd5;
+	--yuzu-pink-soft: rgba(238, 111, 158, 0.14);
+
+	--yuzu-peach: #f7a76c;
+	--yuzu-gold: #e9a94b;
+	--yuzu-gold-soft: rgba(233, 169, 75, 0.18);
+
+	--yuzu-sky: #55a9f5;
+	--yuzu-sky-deep: #3989d6;
+	--yuzu-sky-soft: rgba(85, 169, 245, 0.15);
+
+	--yuzu-lavender: #9c7ef2;
+	--yuzu-lavender-soft: rgba(156, 126, 242, 0.15);
+
+	/* Milky Pearl Porcelain Surfaces */
+	--yuzu-panel: rgba(255, 255, 255, 0.89);
+	--yuzu-panel-strong: rgba(255, 255, 255, 0.95);
+	--yuzu-panel-soft: rgba(255, 252, 255, 0.78);
+	--yuzu-panel-inset: rgba(246, 239, 250, 0.74);
+	--yuzu-hud-bg: rgba(255, 255, 255, 0.86);
+
+	/* Borders, Filigree & Shadows */
+	--yuzu-border: rgba(240, 164, 198, 0.62);
+	--yuzu-border-inner: rgba(242, 186, 212, 0.5);
+	--yuzu-border-blue: rgba(140, 196, 248, 0.65);
+	--yuzu-filigree: rgba(228, 134, 174, 0.72);
+	--yuzu-filigree-alt: rgba(122, 182, 240, 0.72);
+	--yuzu-shadow: 0 12px 32px rgba(76, 62, 118, 0.14), 0 2px 8px rgba(238, 111, 158, 0.1);
+	--yuzu-shadow-lg: 0 20px 52px rgba(68, 54, 112, 0.2), 0 4px 16px rgba(238, 111, 158, 0.14);
+	--yuzu-glow-pink: 0 0 24px rgba(238, 111, 158, 0.36);
+	--yuzu-glow-gold: 0 0 26px rgba(245, 188, 92, 0.48);
+
+	/* Ribbon & Flowchart */
+	--yuzu-ribbon-bg: linear-gradient(95deg, rgba(255, 236, 245, 0.96) 0%, rgba(255, 252, 254, 0.94) 58%, rgba(234, 246, 255, 0.94) 100%);
+	--yuzu-flowchart-bg: linear-gradient(155deg, #d8d9fb 0%, #e7ddf9 44%, #f4dfef 76%, #d9ebfd 100%);
+	--yuzu-flowchart-grid: rgba(255, 255, 255, 0.42);
+
+	/* Reader compatibility aliases */
+	--paper: var(--yuzu-ink-strong);
+	--text: var(--yuzu-ink);
+	--muted: var(--yuzu-ink-muted);
+	--subtle: var(--yuzu-ink-soft);
+	--signal: var(--yuzu-pink);
+	--signal-soft: var(--yuzu-pink-soft);
+	--surface: var(--yuzu-panel);
+	--surface-solid: #fffdff;
+	--surface-inset: var(--yuzu-panel-inset);
+	--rule: rgba(212, 168, 198, 0.42);
+	--edge: var(--yuzu-border);
+
+	/* Layout Sizing */
+	--yuzu-max-width: min(1440px, 94vw);
+	--yuzu-gutter: clamp(18px, 2.6vw, 44px);
+	--yuzu-hud-height: 36px;
+}
+
+:root[data-theme="astral"] {
+	color-scheme: dark;
+
+	/* Core Yuzusoft Astral Night Palette (Cafe Stella & Starlit Observatory) */
+	--yuzu-bg-fallback: #161329;
+	--yuzu-ink: #eee7f8;
+	--yuzu-ink-strong: #fff9f2;
+	--yuzu-ink-muted: #c2b6dc;
+	--yuzu-ink-soft: #9689b8;
+
+	--yuzu-pink: #f695bc;
+	--yuzu-pink-deep: #e872a4;
+	--yuzu-pink-light: #ffc7de;
+	--yuzu-pink-soft: rgba(246, 149, 188, 0.2);
+
+	--yuzu-peach: #f7c082;
+	--yuzu-gold: #f7cc82;
+	--yuzu-gold-soft: rgba(247, 204, 130, 0.22);
+
+	--yuzu-sky: #84c5ff;
+	--yuzu-sky-deep: #5faef7;
+	--yuzu-sky-soft: rgba(132, 197, 255, 0.2);
+
+	--yuzu-lavender: #c2a9ff;
+	--yuzu-lavender-soft: rgba(194, 169, 255, 0.2);
+
+	/* Twilight Velvet & Warm Amber Glass */
+	--yuzu-panel: rgba(28, 22, 54, 0.82);
+	--yuzu-panel-strong: rgba(34, 27, 64, 0.92);
+	--yuzu-panel-soft: rgba(36, 28, 66, 0.72);
+	--yuzu-panel-inset: rgba(20, 16, 42, 0.74);
+	--yuzu-hud-bg: rgba(22, 18, 44, 0.88);
+
+	--yuzu-border: rgba(247, 204, 130, 0.46);
+	--yuzu-border-inner: rgba(246, 165, 198, 0.34);
+	--yuzu-border-blue: rgba(132, 197, 255, 0.48);
+	--yuzu-filigree: rgba(247, 204, 130, 0.72);
+	--yuzu-filigree-alt: rgba(246, 149, 188, 0.7);
+	--yuzu-shadow: 0 14px 36px rgba(6, 4, 18, 0.46), 0 0 18px rgba(247, 204, 130, 0.08);
+	--yuzu-shadow-lg: 0 24px 60px rgba(4, 3, 16, 0.62), 0 0 28px rgba(246, 149, 188, 0.14);
+	--yuzu-glow-pink: 0 0 28px rgba(246, 149, 188, 0.42);
+	--yuzu-glow-gold: 0 0 30px rgba(247, 204, 130, 0.5);
+
+	--yuzu-ribbon-bg: linear-gradient(95deg, rgba(64, 42, 92, 0.94) 0%, rgba(36, 28, 66, 0.92) 60%, rgba(44, 38, 82, 0.92) 100%);
+	--yuzu-flowchart-bg: linear-gradient(155deg, #1b1738 0%, #261f4c 48%, #2e204b 78%, #1d274b 100%);
+	--yuzu-flowchart-grid: rgba(247, 204, 130, 0.14);
+
+	--paper: var(--yuzu-ink-strong);
+	--text: var(--yuzu-ink);
+	--muted: var(--yuzu-ink-muted);
+	--subtle: var(--yuzu-ink-soft);
+	--signal: var(--yuzu-gold);
+	--signal-soft: var(--yuzu-gold-soft);
+	--surface: var(--yuzu-panel);
+	--surface-solid: #1e183a;
+	--surface-inset: var(--yuzu-panel-inset);
+	--rule: rgba(247, 204, 130, 0.24);
+	--edge: var(--yuzu-border);
+}

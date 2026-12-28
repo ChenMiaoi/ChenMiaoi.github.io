@@ -1,229 +1,326 @@
 <script lang="ts">
-import { useTranslations } from "../../features/orbital/i18n/context";
-const { t, dateLocale } = useTranslations();
-import { tick } from "svelte";
+import type { Locale } from "../../constants/locales";
+import type { ArchivePost } from "./types";
+import { createTranslations } from "../../features/orbital/i18n";
+import {
+	heroineForArticle,
+	thumbForArticle,
+} from "../../features/orbital/yuzusoft-cast";
+import { vnProgress } from "../../features/orbital/vn-progress";
+import YuzuFiligreeFrame from "../yuzusoft/YuzuFiligreeFrame.svelte";
 import TerminalIcon from "./TerminalIcon.svelte";
-import InteractionGlow from "./InteractionGlow.svelte";
-import { revealOnView } from "./motion";
-import { topicTone } from "../../features/orbital/topic-colors";
-import type { ArchivePost, ArchiveSeries } from "./types";
-export let posts: ArchivePost[];
-export let series: ArchiveSeries[];
-export let category = "all";
-export let query = "";
-export let seriesFilter = "";
-export let reducedMotion = true;
-export let motionReady = false;
-export let resetKey = 0;
-export let openReader: (post: ArchivePost, heading?: string) => void;
-export let resetFilters: () => void;
-let descending = true;
-let selectedSlug = posts[0]?.slug ?? "";
-let markerTop = 26;
-let connectionY = 70;
-let connectionStartX = 0;
-let connectionTargetY = 116;
-let railHeight = 560;
-let connectionTop = 56;
-let connectionVisible = true;
-let archiveBody: HTMLDivElement;
-let archiveScroll: HTMLDivElement;
-let contextPanel: HTMLDivElement;
 
-$: filteredPosts = posts
-	.filter((post) => {
-		const text = `${post.searchText} ${post.seriesTitle}`.toLowerCase();
-		const categoryMatch =
-			category === "all" ||
-			(category === "hardware"
-				? /riscv|硬件/i.test(post.series + post.category)
-				: post.category.toLowerCase() === category.toLowerCase());
-		const seriesMatch =
-			!seriesFilter ||
-			series
-				.find((item) => item.slug === seriesFilter)
-				?.posts.includes(post.slug);
-		return (
-			categoryMatch && seriesMatch && text.includes(query.trim().toLowerCase())
-		);
-	})
-	.sort((a, b) =>
-		descending ? b.timestamp - a.timestamp : a.timestamp - b.timestamp,
-	);
-$: selectedPost =
-	filteredPosts.find((post) => post.slug === selectedSlug) ?? filteredPosts[0];
-$: selectedIndex = selectedPost
-	? filteredPosts.findIndex((post) => post.slug === selectedPost.slug) + 1
-	: 0;
-$: selectedSeriesTitle = series.find(
-	(item) => item.slug === seriesFilter,
-)?.title;
-
-$: if (selectedPost && archiveBody) positionContext();
-$: if (filteredPosts && archiveScroll) resetArchiveScroll();
-$: resetSelection(resetKey);
-function resetSelection(_key: number) {
-	descending = true;
-	selectedSlug = posts[0]?.slug ?? "";
-}
-async function resetArchiveScroll() {
-	await tick();
-	archiveScroll?.scrollTo({ top: 0, behavior: "instant" });
-	positionContext();
+interface Props {
+	lang: Locale;
+	posts: ArchivePost[];
+	selected: ArchivePost | undefined;
+	category: string;
+	sort: "newest" | "oldest";
+	categories: string[];
+	filterLabel: string;
+	onSelect: (slug: string) => void;
+	onOpen: (post: ArchivePost) => void;
+	onCategory: (value: string) => void;
+	onToggleSort: () => void;
+	onOpenSeries: (slug: string) => void;
+	onResetFilters: () => void;
 }
 
-async function positionContext() {
-	await tick();
-	if (!archiveBody?.isConnected || !archiveScroll?.isConnected) return;
-	const card = archiveBody?.querySelector<HTMLElement>(".dossier.is-selected");
-	if (!card) return;
-	markerTop = card.offsetTop + 28;
-	const cardBounds = card.getBoundingClientRect();
-	const scrollBounds = archiveScroll.getBoundingClientRect();
-	connectionY = Math.max(
-		8,
-		Math.min(
-			scrollBounds.height - 8,
-			cardBounds.top + cardBounds.height / 2 - scrollBounds.top,
-		),
-	);
-	connectionVisible =
-		cardBounds.bottom > scrollBounds.top + 8 &&
-		cardBounds.top < scrollBounds.bottom - 8;
-	connectionTop = archiveScroll.offsetTop;
-	railHeight = archiveScroll.clientHeight;
-	if (contextPanel?.isConnected) {
-		const panelBounds = contextPanel.getBoundingClientRect();
-		connectionTargetY = panelBounds.top + 116 - scrollBounds.top;
-		const gap = panelBounds.left - scrollBounds.right;
-		connectionStartX =
-			gap > 0 ? ((cardBounds.right - scrollBounds.right) * 70) / gap : 0;
+const {
+	lang,
+	posts,
+	selected,
+	category,
+	sort,
+	categories,
+	filterLabel,
+	onSelect,
+	onOpen,
+	onCategory,
+	onToggleSort,
+	onOpenSeries,
+	onResetFilters,
+}: Props = $props();
+
+const t = $derived(createTranslations(lang).t);
+const SLOTS_PER_PAGE = 6;
+let currentPage = $state(0);
+
+const totalPages = $derived(
+	Math.max(1, Math.ceil(posts.length / SLOTS_PER_PAGE)),
+);
+const safePage = $derived(Math.min(currentPage, totalPages - 1));
+const pagePosts = $derived(
+	posts.slice(safePage * SLOTS_PER_PAGE, (safePage + 1) * SLOTS_PER_PAGE),
+);
+const readSet = $derived(new Set($vnProgress.readSlugs));
+
+$effect(() => {
+	if (!selected) return;
+	const idx = posts.findIndex((item) => item.slug === selected.slug);
+	if (idx >= 0) {
+		const targetPage = Math.floor(idx / SLOTS_PER_PAGE);
+		if (targetPage !== currentPage) currentPage = targetPage;
 	}
+});
+
+const selectedIndex = $derived(
+	selected ? posts.findIndex((item) => item.slug === selected.slug) : -1,
+);
+
+const activeHeroine = $derived(
+	heroineForArticle(
+		selected?.slug || selected?.title,
+		selected?.series || selected?.seriesTitle,
+		Math.max(0, selectedIndex),
+	),
+);
+
+function stepSelected(delta: number) {
+	if (!posts.length) return;
+	const next =
+		selectedIndex < 0
+			? 0
+			: Math.min(posts.length - 1, Math.max(0, selectedIndex + delta));
+	onSelect(posts[next].slug);
 }
 
-function observeRail(node: HTMLDivElement) {
-	const observer = new ResizeObserver(positionContext);
-	observer.observe(node);
-	return { destroy: () => observer.disconnect() };
+function goPage(pageIndex: number) {
+	currentPage = pageIndex;
+	const first = posts[pageIndex * SLOTS_PER_PAGE];
+	if (first) onSelect(first.slug);
 }
 
-async function browseDocument(direction: number) {
-	const next = filteredPosts[selectedIndex - 1 + direction];
-	if (!next) return;
-	selectedSlug = next.slug;
-	await tick();
-	const card = archiveBody.querySelector<HTMLElement>(".dossier.is-selected");
-	if (!card) return;
-	const bounds = card.getBoundingClientRect();
-	const viewport = archiveScroll.getBoundingClientRect();
-	const offset =
-		bounds.top < viewport.top + 8
-			? bounds.top - viewport.top - 8
-			: bounds.bottom > viewport.bottom - 12
-				? bounds.bottom - viewport.bottom + 12
-				: 0;
-	if (offset)
-		archiveScroll.scrollBy({
-			top: offset,
-			behavior: reducedMotion ? "instant" : "smooth",
-		});
-}
-
-async function moveSelection(event: KeyboardEvent, index: number) {
-	const positions: Record<string, number> = {
-		ArrowDown: Math.min(index + 1, filteredPosts.length - 1),
-		ArrowUp: Math.max(index - 1, 0),
-		Home: 0,
-		End: filteredPosts.length - 1,
-	};
-	const next = positions[event.key];
-	if (next === undefined || !filteredPosts[next]) return;
+function openWithMouse(event: MouseEvent, post: ArchivePost) {
+	if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
 	event.preventDefault();
-	selectedSlug = filteredPosts[next].slug;
-	await tick();
-	archiveBody
-		.querySelectorAll<HTMLButtonElement>(".dossier-preview")
-		[next]?.focus();
-}
-
-function readArticle(event: MouseEvent, post: ArchivePost) {
-	if (
-		event.button !== 0 ||
-		event.ctrlKey ||
-		event.metaKey ||
-		event.shiftKey ||
-		event.altKey
-	)
-		return;
-	event.preventDefault();
-	openReader(post);
+	onOpen(post);
 }
 </script>
-<svelte:window onscroll={positionContext} />
-        {#if seriesFilter || query}
-          <div class="filter-summary"><span>{seriesFilter ? selectedSeriesTitle : t("搜索「{v0}」", { v0: query })} <small>{t("{v0} 篇文章", { v0: filteredPosts.length })}</small></span><button onclick={resetFilters}>{t("清除筛选")} <TerminalIcon name="close" size={14}/></button></div>
-        {/if}
-        <div class="archive-grid" data-topic={selectedPost ? topicTone(selectedPost.series, selectedPost.category) : 'neutral'}>
-          <section class="archive-list" aria-label={t("文章档案")}>
-            <div class="archive-toolbar console-register"><span>{t("文章索引")}<small aria-live="polite" aria-atomic="true">{#key filteredPosts.length}<span class="result-count">{String(filteredPosts.length).padStart(2, "0")}</span>{/key}</small></span><button onclick={() => { descending = !descending; selectedSlug = ''; }} aria-label={descending ? t("按时间从旧到新排序") : t("按时间从新到旧排序")}>{descending ? t("最新优先") : t("最早优先")}<span class:reversed={!descending}><TerminalIcon name="sort" size={16}/></span></button></div>
-            <div class="archive-scroll" bind:this={archiveScroll} use:observeRail onscroll={positionContext} tabindex="0" role="region" aria-label={t("滚动浏览文章档案")}>
-            <div class="archive-rail" bind:this={archiveBody} use:observeRail use:revealOnView={{key: `${category}|${seriesFilter}|${descending}|${query}`, enabled: motionReady && !reducedMotion, selector: '.dossier-content', wait: query ? 140 : 0}}>
-              {#if selectedPost}<span class="rail-focus" style={`transform:translateY(${markerTop}px)`} aria-hidden="true"></span>{/if}
-              {#each filteredPosts as post, index (post.slug)}
-                <div class="dossier" class:is-selected={selectedPost?.slug === post.slug}>
-                  <span class="rail-node" aria-hidden="true"></span>
-                  <div class="dossier-hit console-row" data-topic={topicTone(post.series, post.category)} class:console-selected={selectedPost?.slug === post.slug} data-feedback>
-                    <InteractionGlow/>
-                    <span class="console-lock" aria-hidden="true"></span>
-                    <span class="dossier-lock" aria-hidden="true"></span>
-                    <span class="dossier-index" aria-hidden="true">{String(filteredPosts.indexOf(post) + 1).padStart(2, "0")}</span>
-                    <span class="dossier-meta"><time class="dossier-date" datetime={post.date.replaceAll(".", "-")}>{post.date}</time><span class:dossier-category={selectedPost?.slug !== post.slug} data-topic={selectedPost?.slug === post.slug ? undefined : topicTone('', post.category)}>{selectedPost?.slug === post.slug ? t("正在预览") : post.category === 'linux' ? 'LINUX' : t("硬件")}</span></span>
-                    <span class="dossier-content"><a class="dossier-title" href={post.url} onclick={(event) => readArticle(event, post)}><strong>{post.title}</strong></a><span class="dossier-description">{post.description}</span></span>
-                    <span class="dossier-series" data-topic={topicTone(post.series, post.category)}>{post.seriesTitle}</span>
-                    {#if selectedPost?.slug === post.slug}<p class="dossier-mobile-preview">{post.excerpt}</p>{/if}
-                    <div class="dossier-actions">
-                      <button class="dossier-preview" aria-label={t("预览：{v0}", { v0: post.title })} aria-pressed={selectedPost?.slug === post.slug} onclick={() => { selectedSlug = post.slug; }} onkeydown={(event) => moveSelection(event,index)}>{t("预览文章")}<TerminalIcon name="arrow" size={16}/></button>
-                      <a class="dossier-read" href={post.url} onclick={(event) => readArticle(event, post)} aria-label={t("阅读：{v0}", { v0: post.title })}>{t("进入阅读")}<TerminalIcon name="external" size={16}/></a>
-                    </div>
-                  </div>
-                </div>
-              {/each}
-              {#if filteredPosts.length === 0}
-                <div class="archive-empty"><TerminalIcon name="search" size={30}/><h2>{t("没有找到相关档案")}</h2><p>{t("试试其他关键词，或返回全部文章。")}</p><button class="signal-button" onclick={resetFilters}>{t("清除筛选")}</button></div>
-              {/if}
-              {#if filteredPosts.length > 0}
-                <div class="archive-end"><span></span>{t("共 {v0} 篇文章", { v0: filteredPosts.length })}<span></span></div>
-              {/if}
-            </div>
-            </div>
-            {#if selectedPost && connectionVisible}<svg class="archive-connection" viewBox={`0 0 70 ${railHeight}`} preserveAspectRatio="none" style={`height:${railHeight}px;top:${connectionTop}px`} aria-hidden="true"><path d={`M${connectionStartX} ${connectionY}H12L53 ${connectionTargetY}H70`} />{#key selectedPost.slug}<path class="archive-arrival" pathLength="1" d={`M${connectionStartX} ${connectionY}H12L53 ${connectionTargetY}H70`}/>{/key}<circle cx="68" cy={connectionTargetY} r="3"/></svg>{/if}
-          </section>
 
-          <aside class="context-column" aria-label={t("当前文章预览")}>
-            {#if selectedPost}
-              <div class="context-panel console-panel" data-feedback bind:this={contextPanel}>
-                <InteractionGlow/>
-                <div class="context-label"><span><i></i>{t("当前档案")}</span><small>{t("文档 /")} {String(selectedIndex).padStart(2, '0')}</small></div>
-                {#key selectedPost.slug}
-                  <div class="context-content" class:context-receiving={motionReady && !reducedMotion}>
-                    <span class="context-reception" aria-hidden="true"></span>
-                    <p class="context-eyebrow" data-topic={topicTone(selectedPost.series, selectedPost.category)}>{selectedPost.seriesTitle}</p>
-                    <h2>{selectedPost.title}</h2>
-                    <p class="context-meta">{selectedPost.date}<span>/</span>{selectedPost.tags.slice(0,2).join(' · ')}</p>
-                    <p class="context-excerpt">{selectedPost.excerpt}</p>
-                    {#if selectedPost.contentLang !== dateLocale}<p class="context-language-note">{t("正文为中文原文。")}</p>{/if}
-                    <div class="context-chapters"><h3>{selectedPost.headings.length ? t("从这里开始") : t("文章主题")}</h3>
-                      {#if selectedPost.headings.length}
-                        {#each selectedPost.headings.filter((heading) => heading.depth <= 2).slice(0, 2) as heading}
-                          <button lang={selectedPost.contentLang} onclick={() => openReader(selectedPost, heading.slug)}>{heading.text}<TerminalIcon name="arrow" size={16}/></button>
-                        {/each}
-                      {:else}<p>{selectedPost.tags.join(" / ") || selectedPost.seriesTitle}</p>{/if}
-                    </div>
-                    <button class="signal-button read-action" data-feedback onclick={() => openReader(selectedPost)}><InteractionGlow/><span>{t("进入阅读")}<small>{t("阅读文档")}</small></span><TerminalIcon name="external" size={22}/></button>
-                  </div>
-                {/key}
-              </div>
-              <div class="document-jog" aria-label={t("档案切换")}><button aria-label={t("上一篇档案")} disabled={selectedIndex <= 1} onclick={() => browseDocument(-1)}><TerminalIcon name="back" size={18}/></button><span>{String(selectedIndex).padStart(2,'0')}<i>/</i>{String(filteredPosts.length).padStart(2,'0')}</span><button aria-label={t("下一篇档案")} disabled={selectedIndex >= filteredPosts.length} onclick={() => browseDocument(1)}><TerminalIcon name="arrow" size={18}/></button></div>
-            {/if}
-          </aside>
-        </div>
+<div class="yuzu-load-view">
+	{#if filterLabel}
+		<div class="yuzu-filter-pill-bar">
+			<span>{filterLabel}</span>
+			<button type="button" onclick={onResetFilters}>
+				<TerminalIcon name="close" size={12} />
+				<span>{t("清除筛选")}</span>
+			</button>
+		</div>
+	{/if}
+
+	<div class="yuzu-load-toolbar-inline">
+		<div class="yuzu-seg-group" role="tablist" aria-label={t("存档分页")}>
+			{#each Array.from({ length: totalPages }) as _, pageIdx}
+				<button
+					type="button"
+					role="tab"
+					class="yuzu-seg-btn"
+					class:is-pink-active={safePage === pageIdx}
+					aria-selected={safePage === pageIdx}
+					aria-label={t("第 {v0} 页", { v0: pageIdx + 1 })}
+					onclick={() => goPage(pageIdx)}
+				>
+					{`PAGE ${String(pageIdx + 1).padStart(2, "0")}`}
+				</button>
+			{/each}
+		</div>
+
+		<div class="yuzu-seg-group" role="group" aria-label={t("分类")}>
+			{#each categories as item}
+				<button
+					type="button"
+					class="yuzu-seg-btn"
+					class:is-blue-active={category === item}
+					aria-pressed={category === item}
+					onclick={() => onCategory(item)}
+				>
+					{item || t("全部")}
+				</button>
+			{/each}
+		</div>
+
+		<button
+			type="button"
+			class="yuzu-btn-cream"
+			onclick={onToggleSort}
+			aria-label={sort === "newest" ? t("最新优先") : t("最早优先")}
+		>
+			<TerminalIcon name="sort" size={13} />
+			<span>{sort === "newest" ? t("最新优先") : t("最早优先")}</span>
+		</button>
+	</div>
+
+	<div class="yuzu-load-stage">
+		{#if pagePosts.length}
+			<div class="yuzu-slot-grid" role="list" aria-label={t("文章目录")}>
+				{#each pagePosts as post, i (post.slug)}
+					{@const globalIndex = safePage * SLOTS_PER_PAGE + i}
+					{@const slotHeroine = heroineForArticle(
+						post.slug || post.title,
+						post.series || post.seriesTitle,
+						globalIndex,
+					)}
+					{@const slotThumb = thumbForArticle(
+						post.slug || post.title,
+						post.series || post.seriesTitle,
+						globalIndex,
+					)}
+					{@const isSelected = selected?.slug === post.slug}
+					{@const isRead = readSet.has(post.slug)}
+					<div
+						class="yuzu-save-slot"
+						class:is-selected={isSelected}
+						role="listitem"
+					>
+						<YuzuFiligreeFrame variant="slot" class="yuzu-slot-frame">
+							<div class="yuzu-slot-cg-wrap">
+								<img
+									class="yuzu-slot-cg"
+									src={slotThumb}
+									alt=""
+									loading="lazy"
+									decoding="async"
+								/>
+								<img
+									class="yuzu-slot-chibi-badge"
+									src={slotHeroine.chibi}
+									alt=""
+									width="38"
+									height="38"
+									loading="lazy"
+									decoding="async"
+								/>
+							</div>
+
+							<div class="yuzu-slot-meta-col">
+								<div class="yuzu-slot-top">
+									<span class="yuzu-slot-no" aria-hidden="true">
+										{`NO.${String(globalIndex + 1).padStart(2, "0")}`}
+									</span>
+									<time class="yuzu-slot-date">{post.date}</time>
+								</div>
+								<a
+									class="yuzu-slot-title-link"
+									href={post.url}
+									onclick={(e) => openWithMouse(e, post)}
+								>
+									<strong>{post.title}</strong>
+								</a>
+								<div class="yuzu-slot-bottom">
+									<span class="yuzu-slot-series">
+										{post.seriesTitle || post.category || slotHeroine.name}
+									</span>
+									{#if isRead}
+										<span class="yuzu-clear-stamp" aria-hidden="true">{"CLEAR ★"}</span>
+									{/if}
+								</div>
+							</div>
+
+							<button
+								type="button"
+								class="yuzu-slot-hit"
+								aria-label={t("预览：{v0}", { v0: post.title })}
+								aria-pressed={isSelected}
+								onmouseenter={() => onSelect(post.slug)}
+								onfocus={() => onSelect(post.slug)}
+								onclick={() => {
+									if (isSelected) onOpen(post);
+									else onSelect(post.slug);
+								}}
+							>
+								{t("预览文章")}
+							</button>
+						</YuzuFiligreeFrame>
+					</div>
+				{/each}
+			</div>
+		{:else}
+			<YuzuFiligreeFrame variant="card" class="yuzu-adv-frame">
+				<p>{t("当前筛选下没有匹配的文章。")}</p>
+				<button type="button" class="yuzu-btn-pink" onclick={onResetFilters}>
+					{t("重置筛选")}
+				</button>
+			</YuzuFiligreeFrame>
+		{/if}
+
+		<div class="yuzu-load-heroine-col" aria-hidden="true">
+			{#key activeHeroine.id}
+				<img
+					class="yuzu-load-heroine-img yuzu-live-sprite"
+					src={activeHeroine.sprite}
+					alt=""
+					decoding="async"
+				/>
+			{/key}
+		</div>
+	</div>
+
+	{#if selected}
+		<aside
+			class="yuzu-adv-anchor"
+			style={`--heroine-accent:${activeHeroine.accent};`}
+			aria-label={t("当前文章预览")}
+		>
+			<YuzuFiligreeFrame variant="adv" class="yuzu-adv-frame">
+				<div class="yuzu-adv-speaker">
+					<span>{activeHeroine.name}</span>
+					<span aria-hidden="true">·</span>
+					{#if selected.series && selected.seriesTitle}
+						<button
+							type="button"
+							class="yuzu-adv-speaker-route"
+							onclick={() => onOpenSeries(selected.series)}
+						>
+							{selected.seriesTitle}
+						</button>
+					{:else}
+						<span>{activeHeroine.work}</span>
+					{/if}
+				</div>
+
+				<div class="yuzu-adv-body">
+					<div class="yuzu-adv-copy">
+						<h2>{selected.title}</h2>
+						<p>
+							{`「${selected.description || selected.excerpt || activeHeroine.quote}」`}
+						</p>
+					</div>
+
+					<div class="yuzu-adv-actions">
+						<div class="yuzu-pager" role="group" aria-label={t("档案切换")}>
+							<button
+								type="button"
+								disabled={selectedIndex <= 0}
+								onclick={() => stepSelected(-1)}
+								aria-label={t("上一篇档案")}
+							>
+								<TerminalIcon name="chevron-left" size={14} />
+							</button>
+							<span>
+								{`${String(Math.max(1, selectedIndex + 1)).padStart(2, "0")} / ${String(posts.length).padStart(2, "0")}`}
+							</span>
+							<button
+								type="button"
+								disabled={selectedIndex < 0 || selectedIndex >= posts.length - 1}
+								onclick={() => stepSelected(1)}
+								aria-label={t("下一篇档案")}
+							>
+								<TerminalIcon name="chevron-right" size={14} />
+							</button>
+						</div>
+
+						<button
+							type="button"
+							class="yuzu-btn-pink"
+							onclick={() => onOpen(selected)}
+						>
+							<span>{t("进入阅读")}</span>
+							<TerminalIcon name="play" size={13} />
+						</button>
+					</div>
+				</div>
+			</YuzuFiligreeFrame>
+		</aside>
+	{/if}
+</div>

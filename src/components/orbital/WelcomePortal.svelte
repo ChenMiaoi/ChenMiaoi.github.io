@@ -1,131 +1,277 @@
 <script lang="ts">
-import { useTranslations } from "../../features/orbital/i18n/context";
-const { t } = useTranslations();
-import { onDestroy } from "svelte";
+import { siteConfig } from "../../config";
+import type { Locale } from "../../constants/locales";
+import type { Section } from "../../lib/content/navigation";
+import { createTranslations } from "../../features/orbital/i18n";
+import { vnProgress } from "../../features/orbital/vn-progress";
 import TerminalIcon from "./TerminalIcon.svelte";
-import SiteHeader from "./SiteHeader.svelte";
-import VisitObservation from "./VisitObservation.svelte";
-import { sectionPaths } from "../../lib/content/navigation";
-import { createDeferredNavigation } from "../../lib/content/navigation-transition";
 
-export let localePrefix = "";
-export let author: string;
-export let reducedMotion = true;
-export let motionReady = false;
-export let ambientPaused = false;
-export let systemReducedMotion = true;
-export let toggleMotion: () => void;
-export let onEnter: (animated?: boolean) => void;
-export let onReturn: (event: MouseEvent) => void;
-export let query = "";
-export let searchInput: HTMLInputElement | undefined = undefined;
-export let onSearch: (value: string, submitted?: boolean) => void;
-export let arriving = false;
-export let cameraX = 0;
-export let cameraY = 0;
-let departing = false;
-let arrivalActive = arriving;
-let mainElement: HTMLElement;
-const departure = createDeferredNavigation(() => onEnter(true), 680);
-$: entryUrl = localePrefix + sectionPaths.code;
-$: if (departing && reducedMotion) departure.finish();
-$: if (reducedMotion) arrivalActive = false;
-
-export function focusMain() {
-	mainElement?.focus({ preventScroll: true });
+interface Props {
+	lang: Locale;
+	localePrefix: string;
+	authorName: string;
+	authorAvatar: string;
+	authorBio: string;
+	theme: "daylight" | "astral";
+	motionEnabled: boolean;
+	onEnterSection: (section: Section) => void;
+	onContinue?: (url: string) => void;
+	onToggleTheme: () => void;
+	onToggleMotion: () => void;
+	onOpenConfig: () => void;
 }
 
-export function cancelDeparture() {
-	departure.cancel();
-	departing = false;
-}
+const {
+	lang,
+	localePrefix,
+	authorName,
+	authorAvatar,
+	theme,
+	motionEnabled,
+	onEnterSection,
+	onContinue,
+	onToggleTheme,
+	onToggleMotion,
+	onOpenConfig,
+}: Props = $props();
 
-function enter(event: MouseEvent) {
-	if (
-		event.button !== 0 ||
-		event.metaKey ||
-		event.ctrlKey ||
-		event.shiftKey ||
-		event.altKey
-	)
-		return;
+const t = $derived(createTranslations(lang).t);
+const progress = $derived($vnProgress);
+const hasContinue = $derived(Boolean(progress.lastRead));
+
+function openSection(event: MouseEvent, target: Section) {
+	if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
 	event.preventDefault();
-	if (departing) return;
-	if (reducedMotion) {
-		onEnter();
-		return;
-	}
-	departing = true;
-	departure.start();
+	onEnterSection(target);
 }
 
-onDestroy(() => departure.cancel());
+function handleContinue() {
+	if (progress.lastRead && onContinue) {
+		onContinue(progress.lastRead.url);
+	} else {
+		onEnterSection("articles");
+	}
+}
 </script>
 
-<div class="welcome-portal" class:motion-ready={motionReady} class:motion-paused={reducedMotion} class:portal-moving={motionReady && !reducedMotion} class:portal-idle={ambientPaused} class:portal-returning={arrivalActive && !reducedMotion} class:portal-departing={departing} inert={departing} onanimationend={(event) => { if (event.target === event.currentTarget && event.animationName === "portal-return") arrivalActive = false; }} style={`--instrument-x:${reducedMotion ? 0 : cameraX}px;--instrument-y:${reducedMotion ? 0 : cameraY}px`}>
-  <div class="portal-grid" aria-hidden="true"></div>
-  <SiteHeader {localePrefix} {reducedMotion} {query} bind:searchInput {onReturn} {onSearch}/>
+<section class="welcome-portal yuzu-title-screen" aria-label={siteConfig.title}>
+	<!-- Center: Ornate Yuzusoft Ribbon Title Logo + Galgame Start Menu (NO 看板娘!) -->
+	<div class="yuzu-title-center">
+		<div class="yuzu-title-emblem">
+			<svg
+				class="yuzu-logo-svg"
+				viewBox="0 0 640 165"
+				role="img"
+				aria-label={siteConfig.title}
+			>
+				<defs>
+					<linearGradient id="yuzuTitleFillDay" x1="0%" y1="0%" x2="100%" y2="100%">
+						<stop offset="0%" stop-color="#69b8f8" />
+						<stop offset="48%" stop-color="#8b8cf2" />
+						<stop offset="100%" stop-color="#f284b2" />
+					</linearGradient>
+					<linearGradient id="yuzuTitleFillNight" x1="0%" y1="0%" x2="100%" y2="100%">
+						<stop offset="0%" stop-color="#fff4d2" />
+						<stop offset="52%" stop-color="#ffd0a0" />
+						<stop offset="100%" stop-color="#ffa8cc" />
+					</linearGradient>
+					<linearGradient id="yuzuBowGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+						<stop offset="0%" stop-color="#ffe7b0" />
+						<stop offset="55%" stop-color="#f8b684" />
+						<stop offset="100%" stop-color="#f48cb8" />
+					</linearGradient>
+				</defs>
 
-  <main class="portal-main" bind:this={mainElement} tabindex="-1">
-    <div class="portal-copy">
-      <p class="portal-eyebrow"><span></span> {t("你好，探索者")} <i>/</i> {t("欢迎登站")}</p>
-      <h1>{t("原天地之美")}<br/>{t("而达")}<span>{t("万物之理")}</span><b aria-hidden="true">{t("。")}</b></h1>
-      <div class="portal-action-row">
-        <a class="portal-enter" href={entryUrl} onclick={enter} aria-label={t("进入档案")}>
-          <span class="portal-enter-index" aria-hidden="true">↗</span>
-          <span><strong>{t("进入档案")}</strong></span>
-          <TerminalIcon name="arrow" size={23}/>
-        </a>
-      </div>
-      <p class="portal-signature"><span></span> {author} <i>/</i> {t("让我驱动你的世界。")}</p>
-    </div>
+				<!-- Decorative Star Sparkles -->
+				<g fill={theme === "astral" ? "#ffe7a8" : "#ffcf7d"}>
+					<path d="M98 34 L102 22 L106 34 L118 38 L106 42 L102 54 L98 42 L86 38 Z" />
+					<path d="M538 30 L541 20 L544 30 L554 33 L544 36 L541 46 L538 36 L528 33 Z" />
+					<path d="M48 86 L50 80 L52 86 L58 88 L52 90 L50 96 L48 90 L42 88 Z" opacity="0.85" />
+					<path d="M588 80 L590 74 L592 80 L598 82 L592 84 L590 90 L588 84 L582 82 Z" opacity="0.85" />
+				</g>
 
-    <div class="portal-instrument" aria-hidden="true">
-      <span class="portal-orbit-caption">{t("代码之下的世界")}</span>
-      <svg class="portal-orbits" viewBox="0 0 640 640" fill="none">
-        <defs>
-          <radialGradient id="portal-core-glow"><stop stop-color="#e7ef8a" stop-opacity=".13"/><stop offset="1" stop-color="#d9e9ae" stop-opacity="0"/></radialGradient>
-          <linearGradient id="portal-orbit-light" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#f0e433"/><stop offset=".6" stop-color="#c5d5bd" stop-opacity=".1"/><stop offset="1" stop-color="#f0e433" stop-opacity=".65"/></linearGradient>
-        </defs>
-        <circle cx="320" cy="320" r="258" fill="url(#portal-core-glow)" stroke="#bfd0c3" stroke-opacity=".16"/>
-        <circle cx="320" cy="320" r="282" stroke="#bfd0c3" stroke-opacity=".12"/>
-        <path d="M320 15v38m0 534v38M15 320h38m534 0h38" stroke="#b7c8bb" stroke-opacity=".6"/>
-        <path d="M112 112l20 20m376 376 20 20M112 528l20-20m376-376 20-20" stroke="#b7c8bb" stroke-opacity=".25"/>
-        <g class="portal-depth-outer"><g class="portal-outer-ring">
-          <circle cx="320" cy="320" r="274" stroke="#c0cdba" stroke-opacity=".4" stroke-width="4" stroke-dasharray="1 17"/>
-          <circle cx="320" cy="320" r="258" stroke="url(#portal-orbit-light)" stroke-width="2" stroke-dasharray="260 1360" transform="rotate(-74 320 320)"/>
-          <circle cx="389" cy="71" r="5" fill="#f0e433"/>
-          <circle cx="389" cy="71" r="12" stroke="#f0e433" stroke-opacity=".35"/>
-        </g></g>
-        <g class="portal-depth-inner"><g class="portal-inner-ring">
-          <circle cx="320" cy="320" r="201" stroke="#b7c8bb" stroke-opacity=".2" stroke-dasharray="2 9"/>
-          <path d="M136 256a195 195 0 0 1 274-107M504 384a195 195 0 0 1-274 107" stroke="#bccdb4" stroke-opacity=".65"/>
-          <circle cx="134" cy="381" r="3" fill="#f0e433"/>
-        </g></g>
-        <g class="portal-orbital-signal">
-          <ellipse cx="320" cy="320" rx="305" ry="103" transform="rotate(-35 320 320)" pathLength="1"/>
-        </g>
-        <ellipse cx="320" cy="320" rx="305" ry="103" transform="rotate(-35 320 320)" stroke="#c9d5b5" stroke-opacity=".3"/>
-        <g class="portal-depth-core">
-        <circle class="portal-core-halo" cx="320" cy="320" r="115" fill="url(#portal-core-glow)"/>
-        <circle class="portal-lock-ring" cx="320" cy="320" r="129" stroke="#f0e433" stroke-dasharray="32 170"/>
-        <path class="portal-reticle" d="M165 356v-46l25-25h43m174 0h43l25 25v46M165 390v13l25 25h43m174 0h43l25-25v-13" stroke="#d3dfb7" stroke-opacity=".5"/>
-        <path d="M220 320h32m136 0h32M320 216v29m0 158v21" stroke="#d3dfb7" stroke-opacity=".45"/>
-        <image class="portal-emblem" href="/images/orbital/miao-mark.svg" x="225" y="246" width="190" height="152"/>
-        </g>
-        <circle cx="563" cy="407" r="4" fill="#d4ddba"/>
-        <path d="M563 407h43l19 19M120 171H69l-22-22" stroke="#cbd6b9" stroke-opacity=".5"/>
-      </svg>
-      <span class="portal-orbit-word">ORBITAL</span>
-      <span class="portal-orbit-subtitle">{t("内部世界的笔记")}</span>
-      <span class="portal-coordinate coordinate-top">01 <i>/</i> {t("系统")}</span>
-      <span class="portal-coordinate coordinate-bottom">∞ <i>/</i> {t("好奇心")}</span>
-    </div>
-  </main>
+				<!-- Main Title Wordmark with Crisp White Halo Outline -->
+				<text
+					x="320"
+					y="102"
+					text-anchor="middle"
+					font-family="'Source Serif 4 Variable', 'Noto Serif SC Variable', Georgia, serif"
+					font-size="88"
+					font-weight="800"
+					letter-spacing="2"
+					stroke="#ffffff"
+					stroke-width="11"
+					stroke-linejoin="round"
+					paint-order="stroke"
+					fill={theme === "astral" ? "url(#yuzuTitleFillNight)" : "url(#yuzuTitleFillDay)"}
+				>
+					{siteConfig.title}
+				</text>
 
-  <footer class="portal-footer">
-    <span>{t("一个人的探索，也期待与你相遇。")}</span>
-    <VisitObservation />
-    <button class="motion-control" aria-label={systemReducedMotion ? t("系统已减少动态效果") : reducedMotion ? t("开启页面动效") : t("暂停页面动效")} aria-pressed={!reducedMotion} disabled={systemReducedMotion} onclick={toggleMotion}><TerminalIcon name={reducedMotion ? 'play' : 'pause'} size={13}/><span>{reducedMotion ? t("动效暂停") : t("动效开启")}</span></button>
-  </footer>
-</div>
+				<!-- Ornate Golden Flourish & Center Satin Bow Underneath -->
+				<g stroke="url(#yuzuBowGrad)" stroke-width="2.4" fill="none" stroke-linecap="round">
+					<path d="M134 134 C194 126 244 134 294 134" />
+					<path d="M506 134 C446 126 396 134 346 134" />
+					<path d="M158 144 C188 148 214 142 232 136" opacity="0.72" stroke-width="1.6" />
+					<path d="M482 144 C452 148 426 142 408 136" opacity="0.72" stroke-width="1.6" />
+				</g>
+				<g transform="translate(320, 134)">
+					<path d="M-4 -2 C-18 -14 -34 -10 -32 0 C-30 9 -16 8 -4 2 Z" fill="url(#yuzuBowGrad)" stroke="#ffffff" stroke-width="1.8" />
+					<path d="M4 -2 C18 -14 34 -10 32 0 C30 9 16 8 4 2 Z" fill="url(#yuzuBowGrad)" stroke="#ffffff" stroke-width="1.8" />
+					<path d="M-3 3 L-18 22 L-10 21 L-2 8 Z" fill="#f7a4be" stroke="#ffffff" stroke-width="1.2" />
+					<path d="M3 3 L18 22 L10 21 L2 8 Z" fill="#f7a4be" stroke="#ffffff" stroke-width="1.2" />
+					<ellipse cx="0" cy="0" rx="6" ry="5" fill="#fff5d6" stroke="#ffffff" stroke-width="1.8" />
+				</g>
+			</svg>
+
+			<p class="yuzu-title-tagline">
+				{t("原天地之美，")}{t("而达万物之理。")}
+			</p>
+		</div>
+
+		<nav class="yuzu-title-menu" aria-label={t("主导航")}>
+			{#if hasContinue && progress.lastRead}
+				<button
+					type="button"
+					class="yuzu-menu-btn is-primary"
+					onclick={handleContinue}
+				>
+					<span class="yuzu-menu-spark" aria-hidden="true">✦</span>
+					<span class="yuzu-menu-label">
+						<span class="yuzu-menu-en" aria-hidden="true">{"CONTINUE"}</span>
+						<span aria-hidden="true">·</span>
+						<span class="yuzu-menu-zh">{t("继续上次阅读")}</span>
+					</span>
+					<span class="yuzu-menu-spark" aria-hidden="true">✦</span>
+				</button>
+				<div class="yuzu-title-resume-note" title={progress.lastRead.title}>
+					{progress.lastRead.title}
+				</div>
+			{/if}
+
+			<a
+				href={`${localePrefix}/articles/`}
+				class="yuzu-menu-btn portal-enter"
+				class:is-primary={!hasContinue}
+				onclick={(e) => openSection(e, "articles")}
+			>
+				<span class="yuzu-menu-spark" aria-hidden="true">✦</span>
+				<span class="yuzu-menu-label">
+					<span class="yuzu-menu-en" aria-hidden="true">{"START"}</span>
+					<span aria-hidden="true">·</span>
+					<span class="yuzu-menu-zh">{t("开始探索")}</span>
+				</span>
+				<span class="yuzu-menu-spark" aria-hidden="true">✦</span>
+			</a>
+
+			<a
+				href={`${localePrefix}/series/`}
+				class="yuzu-menu-btn"
+				onclick={(e) => openSection(e, "series")}
+			>
+				<span class="yuzu-menu-spark" aria-hidden="true">✦</span>
+				<span class="yuzu-menu-label">
+					<span class="yuzu-menu-en" aria-hidden="true">{"CHAPTERS"}</span>
+					<span aria-hidden="true">·</span>
+					<span class="yuzu-menu-zh">{t("剧情路线")}</span>
+				</span>
+				<span class="yuzu-menu-spark" aria-hidden="true">✦</span>
+			</a>
+
+			<a
+				href={`${localePrefix}/graph/`}
+				class="yuzu-menu-btn"
+				onclick={(e) => openSection(e, "graph")}
+			>
+				<span class="yuzu-menu-spark" aria-hidden="true">✦</span>
+				<span class="yuzu-menu-label">
+					<span class="yuzu-menu-en" aria-hidden="true">{"FLOWCHART"}</span>
+					<span aria-hidden="true">·</span>
+					<span class="yuzu-menu-zh">{t("知识星图")}</span>
+				</span>
+				<span class="yuzu-menu-spark" aria-hidden="true">✦</span>
+			</a>
+
+			<a
+				href={`${localePrefix}/contribution/`}
+				class="yuzu-menu-btn"
+				onclick={(e) => openSection(e, "code")}
+			>
+				<span class="yuzu-menu-spark" aria-hidden="true">✦</span>
+				<span class="yuzu-menu-label">
+					<span class="yuzu-menu-en" aria-hidden="true">{"EXTRA"}</span>
+					<span aria-hidden="true">·</span>
+					<span class="yuzu-menu-zh">{t("开源委托")}</span>
+				</span>
+				<span class="yuzu-menu-spark" aria-hidden="true">✦</span>
+			</a>
+
+			<a
+				href={`${localePrefix}/about/`}
+				class="yuzu-menu-btn"
+				onclick={(e) => openSection(e, "about")}
+			>
+				<span class="yuzu-menu-spark" aria-hidden="true">✦</span>
+				<span class="yuzu-menu-label">
+					<span class="yuzu-menu-en" aria-hidden="true">{"CHARACTER"}</span>
+					<span aria-hidden="true">·</span>
+					<span class="yuzu-menu-zh">{t("角色档案")}</span>
+				</span>
+				<span class="yuzu-menu-spark" aria-hidden="true">✦</span>
+			</a>
+
+			<button type="button" class="yuzu-menu-btn" onclick={onOpenConfig}>
+				<span class="yuzu-menu-spark" aria-hidden="true">✦</span>
+				<span class="yuzu-menu-label">
+					<span class="yuzu-menu-en" aria-hidden="true">{"CONFIG"}</span>
+					<span aria-hidden="true">·</span>
+					<span class="yuzu-menu-zh">{t("系统设定")}</span>
+				</span>
+				<span class="yuzu-menu-spark" aria-hidden="true">✦</span>
+			</button>
+		</nav>
+	</div>
+
+	<!-- Bottom Corners: Clean Author Signature + Theme & Motion Controls -->
+	<div class="yuzu-title-footer">
+		<button
+			type="button"
+			class="yuzu-title-credit"
+			onclick={() => onEnterSection("about")}
+			aria-label={t("关于作者：{v0}", { v0: authorName })}
+		>
+			<img src={authorAvatar} alt="" width="36" height="36" />
+			<div>
+				<strong>{authorName}</strong>
+				<span>{t("让我驱动你的世界。")}</span>
+			</div>
+		</button>
+
+		<div class="yuzu-title-dock">
+			<button
+				type="button"
+				class="yuzu-ctrl-pill"
+				onclick={onToggleTheme}
+				aria-label={theme === "astral" ? t("切换到白昼主题") : t("切换到星穹主题")}
+			>
+				{#if theme === "astral"}
+					<TerminalIcon name="moon" size={14} />
+					<span>{t("星穹")}</span>
+				{:else}
+					<TerminalIcon name="sun" size={14} />
+					<span>{t("白昼")}</span>
+				{/if}
+			</button>
+			<button
+				type="button"
+				class="yuzu-ctrl-pill"
+				onclick={onToggleMotion}
+				aria-pressed={motionEnabled}
+				aria-label={motionEnabled ? t("暂停页面动效") : t("恢复页面动效")}
+			>
+				<TerminalIcon name={motionEnabled ? "pause" : "play"} size={13} />
+				<span>{motionEnabled ? t("动效开启") : t("动效已暂停")}</span>
+			</button>
+		</div>
+	</div>
+</section>

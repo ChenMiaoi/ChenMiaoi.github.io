@@ -11,6 +11,10 @@ export let reducedMotion = false;
 export let readerOpen = false;
 export let onClosed: () => void = () => {};
 export let stylesheet: string | undefined = undefined;
+export let theme: "astral" | "daylight" = "astral";
+export let onToggleTheme: () => void = () => {};
+const nvlSubtitle = "MIAO'S BLOG // NVL READER";
+const tocCode = "INDEX";
 let notifyOnClose = true;
 let dialog: HTMLDialogElement;
 let readerScroll: HTMLDivElement;
@@ -342,11 +346,29 @@ onDestroy(() => {
 <dialog bind:this={dialog} class="reading-dialog" class:motion-paused={reducedMotion} onclose={readerClosed} oncancel={(event) => { event.preventDefault(); closeReader(); }} aria-labelledby="reader-title">
   <span class="reader-copy-status" role="status" aria-live="polite" aria-atomic="true">{copyStatus}</span>
   {#if readerPost}
-    <header class="reader-header"><button onclick={() => closeReader()}><TerminalIcon name="back" size={19}/><span>{t("返回档案")}</span></button><span class="reader-status"><i aria-hidden="true"></i> {t("档案 / 阅读")}</span><span class="reader-header-progress" aria-label={t("阅读进度")}>{Math.round(readingProgress)}%<small>/ 100</small></span><LanguageSwitcher {reducedMotion} heading={loading ? undefined : activeHeading}/><button class="reader-close" onclick={() => closeReader()} aria-label={t("关闭阅读面板")}><TerminalIcon name="close" size={21}/></button></header>
+    <header class="reader-header vn-nvl-header">
+      <div class="vn-nvl-heading">
+        <span class="vn-nvl-star" aria-hidden="true"></span>
+        <div class="vn-nvl-title-group">
+          <strong class="vn-nvl-title">{readerPost.title}</strong>
+          <span class="vn-nvl-sub" aria-hidden="true">{nvlSubtitle}</span>
+        </div>
+      </div>
+      <div class="vn-nvl-controls">
+        <span class="reader-header-progress vn-progress-ring" style={`--progress:${Math.round(readingProgress)}%`} aria-label={t("阅读进度")}>
+          <span>{Math.round(readingProgress)}%</span>
+        </span>
+        <button class="vn-nvl-icon-btn" type="button" onclick={onToggleTheme} aria-label={theme === "astral" ? t("切换到苍穹白昼主题") : t("切换到星穹夜航主题")}>
+          <TerminalIcon name={theme === "astral" ? "moon" : "sun"} size={16}/>
+        </button>
+        <LanguageSwitcher {reducedMotion} heading={loading ? undefined : activeHeading}/>
+        <button class="reader-close vn-nvl-icon-btn" onclick={() => closeReader()} aria-label={t("关闭阅读面板")}><TerminalIcon name="close" size={18}/></button>
+      </div>
+    </header>
     <div class="reading-meter" aria-hidden="true"><span style={`width:${readingProgress}%`}></span></div>
     <div class="reader-layout">
       <aside class="reader-toc">
-        <div class="reader-toc-heading"><p class="terminal-kicker">{t("本页目录")}</p><h2>{t("文内导航")}</h2></div>
+        <div class="reader-toc-heading"><p class="terminal-kicker"><span aria-hidden="true">{tocCode}</span> // {t("本页目录")}</p></div>
         <nav aria-label={t("文内导航")} use:readingBeacon={{key: activeHeading, open: readerOpen}}>
           <span class="toc-tracer" aria-hidden="true"></span>
           <button class:active={!activeHeading} aria-current={!activeHeading ? 'location' : undefined} onclick={jumpToStart}><span class="toc-number">00</span><span>{t("文章开头")}</span></button>
@@ -354,14 +376,14 @@ onDestroy(() => {
             <button class:active={activeHeading === heading.slug} class:subheading={heading.depth > firstHeadingDepth} aria-current={activeHeading === heading.slug ? 'location' : undefined} onclick={() => jumpToHeading(heading.slug)}><span class="toc-number">{String(index + 1).padStart(2, '0')}</span><span>{heading.text}</span></button>
           {/each}
         </nav>
-        <div class="reader-progress-card"><span>{t("阅读进度")}</span><strong>{Math.round(readingProgress)}<small>%</small></strong><div aria-hidden="true"><span style={`width:${readingProgress}%`}></span></div></div>
+
       </aside>
       <div class="reader-scroll" bind:this={readerScroll} onscroll={updateProgress} tabindex="0" role="region" aria-label={t("文章")}>
         <article class="reader-article" lang={dateLocale}>
           <header class="reader-title-block">
-            <p class="reader-eyebrow"><span aria-hidden="true"></span> {t("技术档案")} <span class="reader-document-number">{t("文档 /")} {new Date(readerPost.timestamp).toISOString().slice(0, 10).replaceAll("-", ".")}</span></p>
+            <div class="reader-article-meta"><span class="reader-series-name">{readerPost.seriesTitle}</span><span aria-hidden="true">·</span><time datetime={new Date(readerPost.timestamp).toISOString().slice(0, 10)}>{readerPost.date}</time></div>
             <h1 id="reader-title">{readerPost.title}</h1>
-            <div class="reader-article-meta"><time datetime={new Date(readerPost.timestamp).toISOString().slice(0, 10)}>{readerPost.date}</time><span aria-hidden="true">/</span><span class="reader-series-name">{readerPost.seriesTitle}</span></div>
+
           </header>
           {#if readerPost.contentLang !== dateLocale}<p class="reader-language-note" lang={dateLocale}>{t("这篇文章暂无当前语言译文，以下为中文原文。")}</p>{/if}
           <details class="reader-mobile-contents" bind:this={mobileContents}><summary>{t("文内导航")}<TerminalIcon name="arrow" size={15}/></summary><nav aria-label={t("文内导航")}><button onclick={jumpToStart}>{t("文章开头")}</button>{#each readerHeadings as heading}<button class:active={activeHeading === heading.slug} onclick={() => jumpToHeading(heading.slug)}>{heading.text}</button>{/each}</nav></details>
@@ -372,5 +394,12 @@ onDestroy(() => {
         </article>
       </div>
     </div>
+  <footer class="vn-reader-dock">
+      <button type="button" onclick={jumpToStart}>{t("文章开头")}</button>
+      <span aria-hidden="true">·</span>
+      <button type="button" onclick={onToggleTheme}>{theme === "astral" ? t("星穹") : t("白昼")}</button>
+      <span aria-hidden="true">·</span>
+      <button type="button" onclick={() => closeReader()}>{t("返回档案")}</button>
+    </footer>
   {/if}
 </dialog>

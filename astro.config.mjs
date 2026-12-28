@@ -34,7 +34,11 @@ export default defineConfig({
 	integrations: [
 		interfaceFonts(),
 		expressiveCode({
-			themes: [expressiveCodeConfig.theme, expressiveCodeConfig.theme],
+			themes: [expressiveCodeConfig.theme, "github-light"],
+			themeCssSelector: (theme) =>
+				theme.type === "light"
+					? '[data-theme="daylight"]'
+					: ':root:not([data-theme="daylight"])',
 			shiki: {
 				langAlias: {
 					systemverilog: "system-verilog",
