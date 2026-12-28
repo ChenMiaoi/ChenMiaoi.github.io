@@ -12,7 +12,6 @@ interface Props {
 	motionEnabled: boolean;
 	rssHref: string;
 	authorName: string;
-	authorAvatar: string;
 	onNavigateSection: (event: MouseEvent, target: Section) => void;
 	onReturnTitle: (event: MouseEvent) => void;
 	onOpenConfig: () => void;
@@ -27,7 +26,6 @@ const {
 	motionEnabled,
 	rssHref,
 	authorName,
-	authorAvatar,
 	onNavigateSection,
 	onReturnTitle,
 	onOpenConfig,
@@ -53,7 +51,7 @@ const navItems = $derived<Array<{ id: Section; en: string; label: string }>>([
 		onclick={(e) => onNavigateSection(e, "about")}
 		aria-label={t("关于作者：{v0}", { v0: authorName })}
 	>
-		<img src={authorAvatar} alt="" width="20" height="20" />
+		<img src="/images/yuzusoft/site-emblem.webp" alt="" width="24" height="24" />
 		<span>{siteConfig.title}</span>
 	</button>
 

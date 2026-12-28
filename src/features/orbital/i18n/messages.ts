@@ -1043,4 +1043,18 @@ export const messages = {
 	恢复页面动效: ["Resume motion", "恢復頁面動效", "アニメーションを再開"],
 	动效已暂停: ["Motion paused", "動效已暫停", "動效停止中"],
 	打开系统设定: ["Open system config", "開啟系統設定", "システム設定を開く"],
+	"本章攻略完成 ★": ["Chapter clear ★", "本章攻略完成 ★", "チャプタークリア ★"],
+	"进度 {v0}% · 加油哦！": [
+		"{v0}% read · keep going!",
+		"進度 {v0}% · 加油喔！",
+		"進捗 {v0}% ・ ファイト！",
+	],
+	"一起翻开这一章吧！": [
+		"Let's open this chapter!",
+		"一起翻開這一章吧！",
+		"この章を開いてみよう！",
+	],
+	调整字号: ["Adjust font size", "調整字號", "文字サイズ調整"],
+	缩小字号: ["Decrease font size", "縮小字號", "文字を小さく"],
+	增大字号: ["Increase font size", "增大字號", "文字を大きく"],
 } as const;

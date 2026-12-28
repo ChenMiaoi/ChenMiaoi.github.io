@@ -528,7 +528,6 @@ onMount(() => {
 			{motionEnabled}
 			{rssHref}
 			authorName={profile.name}
-			authorAvatar={profile.avatar || "/images/orbital/author-avatar-210.webp"}
 			onNavigateSection={handleNavClick}
 			onReturnTitle={returnToTitle}
 			onOpenConfig={() => (configOpen = true)}
@@ -615,4 +614,6 @@ onMount(() => {
 	stylesheet={stylesheets?.reading}
 	{theme}
 	onToggleTheme={toggleTheme}
+	posts={filteredPosts.length ? filteredPosts : posts}
+	onSelectPost={openPost}
 />

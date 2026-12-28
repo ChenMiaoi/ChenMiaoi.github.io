@@ -261,6 +261,14 @@
 	filter: drop-shadow(0 0 8px rgba(238, 111, 158, 0.55));
 }
 
+.yuzu-ribbon-emblem {
+	width: 24px;
+	height: 24px;
+	object-fit: contain;
+	flex: 0 0 auto;
+	filter: drop-shadow(0 2px 6px rgba(238, 111, 158, 0.36));
+}
+
 .yuzu-ribbon-code {
 	font-family: var(--font-display);
 	font-size: clamp(14px, 1.2vw, 17px);
@@ -376,11 +384,11 @@
 }
 
 .yuzu-hud-brand img {
-	width: 21px;
-	height: 21px;
-	border-radius: 50%;
-	object-fit: cover;
-	border: 1.5px solid var(--yuzu-pink);
+	width: 24px;
+	height: 24px;
+	object-fit: contain;
+	flex: 0 0 auto;
+	filter: drop-shadow(0 2px 5px rgba(238, 111, 158, 0.32));
 }
 
 .yuzu-hud-nav {
@@ -2799,149 +2807,7 @@
 	border-color: var(--yuzu-pink);
 }
 
-/* NVL Reading Dialog */
-.reading-dialog {
-	width: min(1160px, calc(100vw - 48px));
-	max-width: 1160px;
-	height: min(90svh, 960px);
-	max-height: 90svh;
-	padding: 0;
-	border-radius: 22px;
-	border: 2px solid var(--yuzu-border);
-	background: var(--surface-solid);
-	color: var(--yuzu-ink);
-	box-shadow: var(--yuzu-shadow-lg);
-	overflow: hidden;
-}
-
-.reading-dialog[open] {
-	display: flex;
-	flex-direction: column;
-}
-
-.reading-dialog::backdrop {
-	background: rgba(24, 18, 48, 0.56);
-	backdrop-filter: blur(10px);
-}
-
-.vn-nvl-header {
-	display: flex;
-	align-items: center;
-	justify-content: space-between;
-	gap: 14px;
-	padding: 12px 22px;
-	border-bottom: 1.5px solid var(--yuzu-border);
-	background: var(--yuzu-panel-inset);
-}
-
-.vn-nvl-heading {
-	display: flex;
-	align-items: center;
-	gap: 10px;
-	min-width: 0;
-}
-
-.vn-nvl-star {
-	width: 9px;
-	height: 9px;
-	background: var(--yuzu-pink);
-	transform: rotate(45deg);
-	box-shadow: 0 0 10px var(--yuzu-pink);
-	flex-shrink: 0;
-}
-
-.vn-nvl-title-group {
-	display: flex;
-	flex-direction: column;
-	min-width: 0;
-}
-
-.vn-nvl-title {
-	font-family: var(--font-display);
-	font-size: 16px;
-	font-weight: 700;
-	color: var(--yuzu-ink-strong);
-	white-space: nowrap;
-	overflow: hidden;
-	text-overflow: ellipsis;
-}
-
-.vn-nvl-sub {
-	font: 10.5px var(--font-mono);
-	letter-spacing: 0.1em;
-	color: var(--yuzu-ink-soft);
-}
-
-.vn-nvl-controls {
-	display: flex;
-	align-items: center;
-	gap: 10px;
-	flex-shrink: 0;
-}
-
-.vn-progress-ring {
-	width: 38px;
-	height: 38px;
-	border-radius: 50%;
-	display: inline-flex;
-	align-items: center;
-	justify-content: center;
-	background: conic-gradient(var(--yuzu-pink) var(--progress, 0%), var(--rule) 0);
-	padding: 2.5px;
-}
-
-.vn-progress-ring > span {
-	width: 100%;
-	height: 100%;
-	border-radius: 50%;
-	background: var(--surface-solid);
-	display: inline-flex;
-	align-items: center;
-	justify-content: center;
-	font: 700 10px var(--font-mono);
-	color: var(--yuzu-ink-strong);
-}
-
-.vn-nvl-icon-btn {
-	width: 34px;
-	height: 34px;
-	border-radius: 999px;
-	display: inline-flex;
-	align-items: center;
-	justify-content: center;
-	border: 1.5px solid var(--yuzu-border);
-	background: var(--yuzu-panel);
-	color: var(--yuzu-ink-strong);
-}
-
-.vn-nvl-icon-btn:hover {
-	border-color: var(--yuzu-pink);
-	color: var(--yuzu-pink);
-}
-
-.vn-reader-dock {
-	display: flex;
-	align-items: center;
-	justify-content: center;
-	gap: 16px;
-	padding: 9px 20px;
-	border-top: 1.5px solid var(--yuzu-border);
-	background: var(--yuzu-panel-inset);
-	font-size: 12.5px;
-	color: var(--yuzu-ink-muted);
-}
-
-.vn-reader-dock button {
-	padding: 4px 12px;
-	border-radius: 999px;
-	color: var(--yuzu-ink-strong);
-	font-weight: 600;
-}
-
-.vn-reader-dock button:hover {
-	background: var(--yuzu-pink-soft);
-	color: var(--yuzu-pink-deep);
-}
+/* NVL Reading Dialog styles live in reader.css (loaded cleanly via styles.reading) */
 
 /* Config Modal */
 .vn-config-dialog {

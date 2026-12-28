@@ -36,7 +36,13 @@ const t = $derived(createTranslations(lang).t);
 
 <header class="terminal-header yuzu-ribbon-topbar">
 	<div class="yuzu-ribbon-banner">
-		<span class="yuzu-ribbon-star" aria-hidden="true">✦</span>
+		<img
+			class="yuzu-ribbon-emblem"
+			src="/images/yuzusoft/site-emblem.webp"
+			alt=""
+			width="24"
+			height="24"
+		/>
 		<span class="yuzu-ribbon-code">{code}</span>
 		<span class="yuzu-ribbon-slash" aria-hidden="true">//</span>
 		<strong class="yuzu-ribbon-title">{title}</strong>

@@ -1,726 +1,933 @@
-/* Archive terminal: quiet text surface, instrumented frame and navigation. */
+/* ============================================================================
+ * Yuzusoft Visual Novel NVL Scenario Reader Stylesheet (Daylight & Astral Night)
+ * Modeled directly on yuzu_reader_day_concept & yuzu_reader_night_concept.
+ * ============================================================================ */
+
 .orbital-site.reader-open {
 	overflow: hidden;
 }
 
-.orbital-site .reading-dialog {
-	width: min(1240px, calc(100vw - 48px));
-	height: calc(100dvh - 48px);
+/* === 1. Outer Ornate NVL Scenario Window === */
+.orbital-site dialog.reading-dialog.yuzu-nvl-dialog {
+	position: fixed;
+	inset: 0;
+	margin: auto;
+	width: min(1320px, calc(100vw - 56px));
+	height: min(92svh, 960px);
 	max-width: none;
 	max-height: none;
 	padding: 0;
-	margin: auto;
-	border: 1px solid color-mix(in srgb, var(--rule) 50%, transparent);
-	border-radius: 0;
-	clip-path: none;
-	background: var(--surface-raised);
-	color: var(--text);
-	box-shadow: none;
-	overflow: hidden;
+	border-radius: 22px;
+	border: 2.5px solid var(--yuzu-border);
+	background: var(--yuzu-panel-strong);
+	backdrop-filter: blur(22px) saturate(145%);
+	-webkit-backdrop-filter: blur(22px) saturate(145%);
+	color: var(--yuzu-ink);
+	box-shadow:
+		var(--yuzu-shadow-lg),
+		inset 0 1px 0 rgba(255, 255, 255, 0.78);
+	overflow: visible;
 }
 
-.orbital-site .reading-dialog::backdrop {
-	background: color-mix(in srgb, var(--canvas) 81%, transparent);
-	backdrop-filter: blur(14px);
+:root[data-theme="astral"] .orbital-site dialog.reading-dialog.yuzu-nvl-dialog {
+	background: rgba(24, 20, 50, 0.92);
+	border-color: rgba(247, 204, 130, 0.58);
+	box-shadow:
+		0 28px 72px rgba(4, 3, 18, 0.72),
+		0 0 32px rgba(247, 204, 130, 0.16),
+		inset 0 1px 0 rgba(247, 204, 130, 0.25);
 }
 
-.orbital-site .reading-dialog[open] {
+.orbital-site dialog.reading-dialog.yuzu-nvl-dialog[open] {
 	display: flex;
 	flex-direction: column;
 }
 
-/* Leave room for the dialog margins and reader header on short screens. */
-.orbital-site .reading-dialog .language-options {
-	max-height: calc(100dvh - 140px);
-	overflow-y: auto;
-	overscroll-behavior: contain;
-	scrollbar-width: thin;
+.orbital-site dialog.reading-dialog.yuzu-nvl-dialog::backdrop {
+	background: rgba(226, 236, 255, 0.34);
+	backdrop-filter: blur(7px);
 }
 
-.orbital-site .reader-header {
+:root[data-theme="astral"]
+	.orbital-site
+	dialog.reading-dialog.yuzu-nvl-dialog::backdrop {
+	background: rgba(10, 8, 24, 0.56);
+	backdrop-filter: blur(8px);
+}
+
+/* Double Hairline Inner Frame + 4-Corner SVG Floral Filigree + Top-Left Satin Bow */
+.orbital-site .yuzu-nvl-inner-border {
+	position: absolute;
+	inset: 7px;
+	border-radius: 16px;
+	border: 1px solid var(--yuzu-border-inner);
+	pointer-events: none;
+	z-index: 4;
+}
+
+.orbital-site .yuzu-nvl-filigree {
+	position: absolute;
+	width: 34px;
+	height: 34px;
+	color: var(--yuzu-filigree);
+	pointer-events: none;
+	z-index: 5;
+}
+
+.orbital-site .yuzu-nvl-filigree--tl { top: 4px; left: 4px; }
+.orbital-site .yuzu-nvl-filigree--tr { top: 4px; right: 4px; transform: scaleX(-1); }
+.orbital-site .yuzu-nvl-filigree--bl { bottom: 4px; left: 4px; transform: scaleY(-1); }
+.orbital-site .yuzu-nvl-filigree--br { bottom: 4px; right: 4px; transform: scale(-1); }
+
+.orbital-site .yuzu-nvl-bow {
+	position: absolute;
+	top: -20px;
+	left: -18px;
+	width: 68px;
+	height: 48px;
+	transform: rotate(-20deg);
+	filter: drop-shadow(0 5px 12px rgba(228, 104, 151, 0.38));
+	pointer-events: none;
+	z-index: 9;
+}
+
+/* Top Micro Eyebrow */
+.orbital-site .yuzu-nvl-eyebrow {
+	flex: 0 0 auto;
+	padding: 10px 28px 0 64px;
+	font: 700 10px var(--font-mono);
+	letter-spacing: 0.14em;
+	color: var(--yuzu-ink-soft);
+}
+
+:root[data-theme="astral"] .orbital-site .yuzu-nvl-eyebrow {
+	padding-left: 28px;
+	color: rgba(247, 204, 130, 0.72);
+}
+
+/* === 2. Top Galgame Scenario Header Bar === */
+.orbital-site .vn-nvl-header {
+	position: relative;
+	z-index: 6;
+	flex: 0 0 auto;
 	display: flex;
 	align-items: center;
-	gap: 24px;
-	padding: 8px 22px;
-	min-height: 56px;
-	border-bottom: 1px solid color-mix(in srgb, var(--rule) 50%, transparent);
+	justify-content: space-between;
+	gap: 16px;
+	padding: 8px 26px 12px;
+	border-bottom: 1.5px solid var(--yuzu-border);
+	background: transparent;
+}
+
+.orbital-site .vn-nvl-heading {
+	display: flex;
+	align-items: center;
+	gap: 14px;
+	min-width: 0;
+	flex: 1;
+}
+
+.orbital-site .yuzu-nvl-scenario-ribbon {
+	flex-shrink: 0;
+	display: inline-flex;
+	align-items: center;
+	height: 30px;
+	padding: 0 22px 0 16px;
+	background: linear-gradient(90deg, #f38bb1 0%, #f8a7bc 70%, #f9c2a2 100%);
+	color: #ffffff;
+	font: 800 11.5px var(--font-mono);
+	letter-spacing: 0.06em;
+	border-radius: 6px 0 0 6px;
+	clip-path: polygon(0 0, 100% 0, calc(100% - 11px) 50%, 100% 100%, 0 100%);
+	box-shadow: 0 4px 12px rgba(238, 111, 158, 0.34);
+	text-shadow: 0 1px 3px rgba(146, 42, 82, 0.3);
+	white-space: nowrap;
+}
+
+:root[data-theme="astral"] .orbital-site .yuzu-nvl-scenario-ribbon {
+	background: linear-gradient(90deg, #e59886 0%, #f0b28c 65%, #f7cb94 100%);
+	color: #2f1b24;
+	text-shadow: none;
+	box-shadow: 0 4px 14px rgba(247, 204, 130, 0.28);
+}
+
+.orbital-site .vn-nvl-title {
+	font-family: var(--font-display);
+	font-size: clamp(18px, 1.5vw, 24px);
+	font-weight: 800;
+	color: var(--yuzu-ink-strong);
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+
+.orbital-site .vn-nvl-controls {
+	display: inline-flex;
+	align-items: center;
+	gap: 8px;
 	flex-shrink: 0;
 }
 
-.orbital-site .reader-header button {
+.orbital-site .vn-progress-ring {
+	width: 42px;
+	height: 42px;
+	border-radius: 50%;
 	display: inline-flex;
 	align-items: center;
-	gap: 10px;
-	font-size: var(--text-control);
-	color: var(--text);
+	justify-content: center;
+	background: conic-gradient(
+		var(--yuzu-pink) var(--progress, 0%),
+		var(--rule) 0
+	);
+	padding: 3px;
+	box-shadow: 0 3px 10px rgba(238, 111, 158, 0.24);
 }
 
-.orbital-site .reader-header button:hover {
-	color: var(--signal);
+:root[data-theme="astral"] .orbital-site .vn-progress-ring {
+	background: conic-gradient(
+		var(--yuzu-gold) var(--progress, 0%),
+		rgba(247, 204, 130, 0.18) 0
+	);
+	box-shadow: 0 0 14px rgba(247, 204, 130, 0.28);
 }
 
-.orbital-site .reader-header > button:first-child {
-	min-height: 40px;
-}
-
-.orbital-site .reader-status {
-	display: flex;
-	align-items: center;
-	gap: 9px;
-	margin-right: auto;
-	font: var(--text-caption) var(--mono);
-	letter-spacing: .06em;
-	color: var(--muted);
-}
-
-.orbital-site .reader-status i {
-	width: 5px;
-	height: 5px;
-	background: var(--signal);
+.orbital-site .vn-progress-ring > span {
+	width: 100%;
+	height: 100%;
 	border-radius: 50%;
+	background: var(--surface-solid);
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	font: 800 10.5px var(--font-mono);
+	color: var(--yuzu-ink-strong);
 }
 
-.orbital-site .reader-close {
-	padding: 9px !important;
-	border: 1px solid transparent;
-	border-radius: 0;
+.orbital-site .yuzu-nvl-size-group {
+	display: inline-flex;
+	align-items: center;
+	gap: 4px;
 }
 
+.orbital-site .vn-nvl-pill-btn {
+	height: 32px;
+	min-width: 34px;
+	padding: 0 9px;
+	border-radius: 9px;
+	border: 1.5px solid var(--yuzu-border);
+	background: var(--yuzu-panel);
+	color: var(--yuzu-ink-strong);
+	font: 700 12px var(--font-mono);
+	transition: border-color 150ms ease, background 150ms ease, transform 150ms ease;
+}
+
+.orbital-site .vn-nvl-pill-btn:hover:not(:disabled) {
+	border-color: var(--yuzu-pink);
+	background: var(--yuzu-pink-soft);
+	transform: translateY(-1px);
+}
+
+.orbital-site .vn-nvl-pill-btn:disabled {
+	opacity: 0.35;
+}
+
+.orbital-site .vn-nvl-icon-btn {
+	width: 34px;
+	height: 34px;
+	border-radius: 10px;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	border: 1.5px solid var(--yuzu-border);
+	background: var(--yuzu-panel);
+	color: var(--yuzu-ink-strong);
+	transition: border-color 150ms ease, background 150ms ease, color 150ms ease;
+}
+
+.orbital-site .vn-nvl-icon-btn:hover {
+	border-color: var(--yuzu-pink);
+	background: var(--yuzu-pink-soft);
+	color: var(--yuzu-pink-deep);
+}
+
+.orbital-site .reading-dialog .language-options {
+	max-height: calc(100dvh - 160px);
+	overflow-y: auto;
+	z-index: 40;
+}
 
 .orbital-site .reading-meter {
-	height: 2px;
-	background: var(--surface-inset);
+	height: 3px;
+	background: var(--yuzu-panel-inset);
 	flex-shrink: 0;
 }
 
 .orbital-site .reading-meter > span {
-	height: 100%;
-	background: var(--signal);
 	display: block;
-	transition: width .12s;
+	height: 100%;
+	background: linear-gradient(90deg, var(--yuzu-pink), var(--yuzu-peach));
+	transition: width 120ms ease;
 }
 
-.orbital-site .reader-layout {
-	display: grid;
-	grid-template-columns: 224px minmax(0, 1fr);
-	flex: 1;
+/* === 3. Split Body: Left Bookmark Sidebar + Cheering Chibi | Right Reading Pane === */
+.orbital-site .yuzu-nvl-body {
+	position: relative;
+	z-index: 3;
+	flex: 1 1 0;
 	min-height: 0;
-	background: var(--surface-raised);
+	display: grid;
+	grid-template-columns: 264px minmax(0, 1fr);
+	overflow: hidden;
+	border-radius: 0 0 20px 20px;
 }
 
-.orbital-site .reader-toc {
+.orbital-site .reading-dialog.is-toc-hidden .yuzu-nvl-body {
+	grid-template-columns: minmax(0, 1fr);
+}
+
+.orbital-site .reading-dialog.is-toc-hidden .yuzu-nvl-sidebar {
+	display: none;
+}
+
+.orbital-site .yuzu-nvl-sidebar {
+	min-height: 0;
 	display: flex;
 	flex-direction: column;
-	padding: 40px 22px 24px;
-	border-right: 1px solid color-mix(in srgb, var(--rule) 50%, transparent);
-	background: var(--surface-raised);
-	color: var(--text);
+	padding: 18px 16px 14px 20px;
+	border-right: 1.5px solid var(--yuzu-border);
+	background: color-mix(in srgb, var(--yuzu-panel-inset) 62%, transparent);
 	overflow: hidden;
-	scrollbar-width: thin;
-	scrollbar-color: var(--edge) transparent;
 }
 
-.orbital-site .reader-toc .terminal-kicker {
-	font: var(--text-caption) var(--mono);
-	letter-spacing: .06em;
-	color: var(--muted);
-	margin: 0;
+.orbital-site .yuzu-nvl-toc-head {
+	flex: 0 0 auto;
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	gap: 4px;
+	margin-bottom: 12px;
 }
 
-.orbital-site .reader-toc h2 {
-	font-size: 15px;
-	font-weight: 600;
-	margin: 12px 0 28px;
+.orbital-site .yuzu-nvl-toc-title {
+	font-family: var(--font-display);
+	font-size: 13.5px;
+	font-weight: 800;
+	letter-spacing: 0.14em;
+	color: var(--yuzu-ink-strong);
 }
 
-.orbital-site .reader-toc nav {
-	display: grid;
-	gap: 5px;
+.orbital-site .yuzu-nvl-divider {
+	width: 100%;
+	height: 12px;
+	color: var(--yuzu-filigree);
+}
+
+.orbital-site .yuzu-nvl-toc-list {
+	flex: 1 1 0;
 	min-height: 0;
-	overflow: auto;
-	scrollbar-width: thin;
-	scrollbar-color: var(--edge) transparent;
+	overflow-y: auto;
+	display: flex;
+	flex-direction: column;
+	gap: 4px;
+	padding-right: 4px;
 }
 
-.orbital-site .reader-toc nav button {
+.orbital-site .yuzu-nvl-toc-list button {
 	display: flex;
 	align-items: baseline;
-	gap: 10px;
+	gap: 7px;
 	width: 100%;
-	padding: 10px 11px;
-	border-left: 2px solid transparent;
-	border-radius: 0;
-	clip-path: polygon(0 0, calc(100% - 10px) 0, 100% 10px, 100% 100%, 0 100%);
-	font-size: var(--text-control);
-	line-height: 1.7;
-	color: var(--muted);
+	padding: 7px 10px;
+	border-radius: 10px;
+	text-align: left;
+	font-size: 12.5px;
+	line-height: 1.45;
+	color: var(--yuzu-ink-muted);
+	transition: background 150ms ease, color 150ms ease;
+}
+
+.orbital-site .yuzu-nvl-toc-list button:hover {
+	background: var(--yuzu-pink-soft);
+	color: var(--yuzu-ink-strong);
+}
+
+.orbital-site .yuzu-nvl-toc-list button.active {
+	background: linear-gradient(
+		90deg,
+		var(--yuzu-pink-soft),
+		rgba(255, 224, 236, 0.28)
+	);
+	color: var(--yuzu-pink-deep);
+	font-weight: 700;
+}
+
+:root[data-theme="astral"] .orbital-site .yuzu-nvl-toc-list button.active {
+	background: linear-gradient(
+		90deg,
+		rgba(247, 204, 130, 0.2),
+		rgba(246, 149, 188, 0.08)
+	);
+	color: var(--yuzu-gold);
+}
+
+.orbital-site .yuzu-nvl-toc-list button.subheading {
+	padding-left: 22px;
+	font-size: 12px;
+}
+
+.orbital-site .yuzu-toc-gem {
+	font-size: 10px;
+	color: var(--yuzu-pink);
+	flex-shrink: 0;
+}
+
+:root[data-theme="astral"] .orbital-site .yuzu-toc-gem {
+	color: var(--yuzu-gold);
+}
+
+.orbital-site .toc-number {
+	font: 700 11px var(--font-mono);
+	color: var(--yuzu-ink-soft);
+	flex-shrink: 0;
+}
+
+.orbital-site .yuzu-toc-text {
 	overflow-wrap: anywhere;
 }
 
-.orbital-site .reader-toc .toc-number {
-	flex-shrink: 0;
-	font: var(--text-caption) var(--mono);
-	color: var(--subtle);
+/* Cheering Yuzusoft SD Chibi Companion in Sidebar Bottom */
+.orbital-site .yuzu-nvl-companion {
+	flex: 0 0 auto;
+	margin-top: 12px;
+	padding-top: 10px;
+	border-top: 1px dashed var(--yuzu-border);
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	gap: 6px;
 }
 
-.orbital-site .reader-toc nav button:hover {
-	color: var(--text);
-	background: color-mix(in srgb, var(--text) 5%, transparent);
+.orbital-site .yuzu-nvl-speech {
+	position: relative;
+	padding: 6px 12px;
+	border-radius: 14px;
+	background: var(--yuzu-panel-strong);
+	border: 1.5px solid var(--yuzu-border);
+	box-shadow: 0 4px 12px rgba(72, 58, 114, 0.1);
+	font-size: 11.5px;
+	font-weight: 700;
+	color: var(--yuzu-pink-deep);
+	text-align: center;
 }
 
-.orbital-site .reader-toc nav button.active {
-	color: var(--signal);
-	border-left-color: var(--signal);
-	background: var(--archive-selected);
-	font-weight: 600;
+:root[data-theme="astral"] .orbital-site .yuzu-nvl-speech {
+	color: var(--yuzu-gold);
 }
 
-.orbital-site .reader-toc nav button.subheading {
-	padding-left: 22px;
-	font-size: var(--text-control);
+.orbital-site .yuzu-nvl-chibi-row {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	gap: 3px;
 }
 
-.orbital-site .reader-progress-card {
-	margin-top: auto;
-	padding-top: 22px;
-	flex-shrink: 0;
-	border-top: 1px solid var(--rule);
+.orbital-site .yuzu-nvl-chibi-row img {
+	width: 108px;
+	height: 108px;
+	object-fit: contain;
 }
 
-.orbital-site .reader-progress-card > span {
-	display: block;
-	color: var(--muted);
-	font-size: var(--text-caption);
+.orbital-site .yuzu-nvl-chibi-tag {
+	font: 600 10.5px var(--font-mono);
+	color: var(--yuzu-ink-soft);
 }
 
-.orbital-site .reader-progress-card strong {
-	display: block;
-	margin: 10px 0 14px;
-	font: 28px var(--mono);
-	color: var(--text);
-}
-
-.orbital-site .reader-progress-card small {
-	font-size: var(--text-caption);
-	margin-left: 4px;
-}
-
-.orbital-site .reader-progress-card > div {
-	height: 3px;
-	background: var(--edge);
-}
-
-.orbital-site .reader-progress-card > div > span {
-	display: block;
-	height: 100%;
-	background: var(--signal);
-}
-
-.orbital-site .reader-scroll {
+/* === 4. Right Technical Reading Canvas === */
+.orbital-site .yuzu-nvl-scroll {
+	min-height: 0;
 	overflow-y: auto;
 	overflow-x: hidden;
-	color: var(--text);
-	color-scheme: dark;
-	scrollbar-width: thin;
-	scrollbar-color: var(--edge) transparent;
 	scroll-behavior: smooth;
+	padding: 0;
 }
 
-.orbital-site .reader-scroll:focus-visible {
-	outline: none;
-	box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--signal) 33%, transparent);
+.orbital-site .reading-dialog.motion-paused .yuzu-nvl-scroll {
+	scroll-behavior: auto;
 }
 
 .orbital-site .reader-article {
-	max-width: 856px;
-	margin: auto;
-	padding: 48px 58px 64px;
+	max-width: 860px;
+	margin: 0 auto;
+	padding: 32px clamp(26px, 4vw, 56px) 58px;
 }
 
 .orbital-site .reader-title-block {
-	border-bottom: 1px solid var(--rule);
-	padding-bottom: 30px;
-	margin-bottom: 30px;
-}
-
-.orbital-site .reader-eyebrow {
-	display: flex;
-	align-items: center;
-	gap: 10px;
-	font: var(--text-caption) var(--mono);
-	letter-spacing: .06em;
-	color: var(--muted);
-	margin: 0 0 20px;
-}
-
-.orbital-site .reader-eyebrow > span:first-child {
-	width: 22px;
-	height: 3px;
-	background: var(--subtle);
-}
-
-.orbital-site .reader-document-number {
-	margin-left: auto;
-	color: var(--muted);
-}
-
-.orbital-site .reader-title-block h1 {
-	font-size: clamp(28px, 3.4vw, 42px);
-	line-height: 1.35;
-	font-weight: 750;
-	letter-spacing: -.035em;
-	color: var(--paper);
-	margin: 0 0 23px;
-	text-wrap: balance;
-	overflow-wrap: anywhere;
+	padding-bottom: 20px;
+	margin-bottom: 24px;
+	border-bottom: 1.5px dashed var(--yuzu-border);
 }
 
 .orbital-site .reader-article-meta {
 	display: flex;
 	flex-wrap: wrap;
-	align-items: baseline;
-	gap: 12px;
-	font: var(--text-caption) var(--mono);
-	color: var(--muted);
-	line-height: 1.8;
+	align-items: center;
+	gap: 8px;
+	margin-bottom: 12px;
 }
 
-.orbital-site .reader-article-meta .reader-series-name {
-	font-family: inherit;
-	color: var(--text);
+.orbital-site .yuzu-reader-pill {
+	padding: 3px 11px;
+	border-radius: 999px;
+	background: var(--yuzu-sky-soft);
+	border: 1px solid var(--yuzu-border-blue);
+	color: var(--yuzu-sky-deep);
+	font-size: 11.5px;
+	font-weight: 700;
+}
+
+:root[data-theme="astral"] .orbital-site .yuzu-reader-pill {
+	color: var(--yuzu-sky);
+}
+
+.orbital-site .yuzu-reader-pill.is-pink {
+	background: var(--yuzu-pink-soft);
+	border-color: var(--yuzu-border);
+	color: var(--yuzu-pink-deep);
+}
+
+:root[data-theme="astral"] .orbital-site .yuzu-reader-pill.is-pink {
+	color: var(--yuzu-pink);
+}
+
+.orbital-site .yuzu-reader-date {
+	margin-left: auto;
+	font: 600 12px var(--font-mono);
+	color: var(--yuzu-ink-soft);
+}
+
+.orbital-site .reader-title-block h1 {
+	margin: 0;
+	font-family: var(--font-display);
+	font-size: clamp(26px, 2.8vw, 38px);
+	line-height: 1.32;
+	font-weight: 800;
+	color: var(--yuzu-ink-strong);
+	text-wrap: balance;
+}
+
+.orbital-site .reader-language-note {
+	margin: 0 0 22px;
+	padding: 10px 16px;
+	border-radius: 12px;
+	border-left: 3px solid var(--yuzu-pink);
+	background: var(--yuzu-pink-soft);
+	color: var(--yuzu-ink-muted);
+	font-size: 13px;
 }
 
 .orbital-site .reader-mobile-contents {
 	display: none;
 }
 
+/* Crisp Technical Article Body Typography */
 .orbital-site .reader-body {
-	font-size: 16px;
-	line-height: 1.95;
+	font-size: var(--reader-font-size, 16px);
+	line-height: 1.92;
+	color: var(--yuzu-ink);
 	overflow-wrap: break-word;
-	--codeblock-bg: var(--surface-inset);
-	--codeblock-topbar-bg: var(--surface-raised);
 }
 
 .orbital-site .reader-body p {
-	margin: 22px 0;
+	margin: 1.15em 0;
 }
 
-.orbital-site .reader-body > p:first-child {
-	font-size: 17px;
-	line-height: 1.95;
-	color: var(--muted);
-	margin-top: 0;
-	margin-bottom: 32px;
-}
-
+.orbital-site .reader-body h1,
+.orbital-site .reader-body h2,
+.orbital-site .reader-body h3,
 .orbital-site .reader-body h4 {
-	color: var(--paper);
-	margin: 32px 0 16px;
-	font-size: 17px;
-}
-
-.orbital-site .reader-body h1, .orbital-site .reader-body h2, .orbital-site .reader-body h3 {
-	scroll-margin-top: 28px;
-	line-height: 1.5;
-	margin: 48px 0 20px;
-	font-weight: 700;
-	color: var(--paper);
-}
-
-.orbital-site .reader-body h1 {
-	font-size: 28px;
+	scroll-margin-top: 24px;
+	font-family: var(--font-display);
+	font-weight: 800;
+	color: var(--yuzu-ink-strong);
+	line-height: 1.42;
 }
 
 .orbital-site .reader-body h2 {
-	font-size: 24px;
-	padding-bottom: 12px;
+	margin: 2.1em 0 0.85em;
+	padding: 0 0 8px 14px;
+	font-size: 1.42em;
+	border-left: 3.5px solid var(--yuzu-pink);
 	border-bottom: 1px solid var(--rule);
 }
 
+:root[data-theme="astral"] .orbital-site .reader-body h2 {
+	border-left-color: var(--yuzu-gold);
+}
+
 .orbital-site .reader-body h3 {
-	font-size: 19px;
+	margin: 1.7em 0 0.65em;
+	font-size: 1.18em;
+}
+
+.orbital-site .reader-body h4 {
+	margin: 1.4em 0 0.55em;
+	font-size: 1.05em;
+}
+
+.orbital-site .reader-body strong {
+	color: var(--yuzu-ink-strong);
 }
 
 .orbital-site .reader-body a {
-	color: var(--link);
+	color: var(--yuzu-sky-deep);
 	text-decoration: underline;
-	text-decoration-color: color-mix(in srgb, var(--link) 33%, transparent);
+	text-decoration-color: rgba(85, 169, 245, 0.42);
 	text-underline-offset: 4px;
 }
 
-.orbital-site .reader-body a:hover {
-	text-decoration-color: currentColor;
+:root[data-theme="astral"] .orbital-site .reader-body a {
+	color: var(--yuzu-sky);
 }
 
 .orbital-site .reader-body a.anchor {
 	display: none;
 }
 
-.orbital-site .reader-body img, .orbital-site .reader-body svg {
+.orbital-site .reader-body code:not(pre code) {
+	font-family: var(--font-mono);
+	font-size: 0.86em;
+	padding: 2px 6px;
+	border-radius: 6px;
+	background: var(--yuzu-pink-soft);
+	border: 1px solid var(--yuzu-border);
+	color: var(--yuzu-ink-strong);
+}
+
+.orbital-site .reader-body blockquote {
+	margin: 1.5em 0;
+	padding: 10px 18px;
+	border-radius: 12px;
+	border-left: 3.5px solid var(--yuzu-pink);
+	background: var(--yuzu-panel-inset);
+	color: var(--yuzu-ink-muted);
+}
+
+.orbital-site .reader-body ul,
+.orbital-site .reader-body ol {
+	padding-left: 24px;
+	margin: 1.1em 0;
+}
+
+.orbital-site .reader-body ul { list-style: disc; }
+.orbital-site .reader-body ol { list-style: decimal; }
+.orbital-site .reader-body li { margin: 6px 0; }
+.orbital-site .reader-body li::marker { color: var(--yuzu-pink); }
+
+.orbital-site .reader-body hr {
+	border: 0;
+	border-top: 1px dashed var(--yuzu-border);
+	margin: 2em 0;
+}
+
+.orbital-site .reader-body img,
+.orbital-site .reader-body svg {
 	max-width: 100%;
 	height: auto;
 }
 
 .orbital-site .reader-body img {
-	border-radius: 3px;
-	margin: 12px auto;
-	padding: 10px;
-	background: var(--surface-inset);
-	border: 1px solid var(--rule);
-	box-shadow: 0 10px 30px #00000059;
-}
-
-.orbital-site .reader-body code:not(pre code) {
-	font-size: .86em;
-	background: color-mix(in srgb, var(--text) 6%, transparent);
-	color: var(--paper);
-	padding: 2px 5px;
-	border: 1px solid var(--rule);
-	border-radius: 2px;
-}
-
-.orbital-site .reader-body pre {
-	position: relative;
-	overflow: auto;
-	padding: 20px;
-	background: var(--surface-inset);
-	color: var(--text);
-	border-radius: 2px;
-	font-size: var(--text-caption);
-}
-
-.orbital-site .reader-body blockquote {
-	border-left: 2px solid var(--signal);
-	margin: 28px 0;
-	padding: 1px 22px;
-	background: var(--archive-surface);
-	color: var(--muted);
-	border-radius: 0;
-}
-
-.orbital-site .reader-body ul, .orbital-site .reader-body ol {
-	padding-left: 24px;
-	margin: 22px 0;
-}
-
-.orbital-site .reader-body ul {
-	list-style: disc;
-}
-
-.orbital-site .reader-body ol {
-	list-style: decimal;
-}
-
-.orbital-site .reader-body li {
-	margin: 8px 0;
-}
-
-.orbital-site .reader-body li::marker {
-	color: var(--muted);
-}
-
-.orbital-site .reader-body li > ul, .orbital-site .reader-body li > ol {
-	margin: 10px 0;
+	margin: 16px auto;
+	padding: 8px;
+	border-radius: 14px;
+	background: var(--yuzu-panel-inset);
+	border: 1.5px solid var(--yuzu-border);
+	box-shadow: var(--yuzu-shadow);
 }
 
 .orbital-site .reader-body table {
 	border-collapse: collapse;
 	display: block;
 	overflow-x: auto;
-	font-size: 13px;
-	margin: 28px 0;
+	font-size: 0.86em;
+	margin: 1.5em 0;
+	border-radius: 12px;
 }
 
-.orbital-site .reader-body td, .orbital-site .reader-body th {
-	border: 1px solid var(--rule);
-	padding: 10px 14px;
+.orbital-site .reader-body td,
+.orbital-site .reader-body th {
+	border: 1px solid var(--yuzu-border);
+	padding: 9px 14px;
 	vertical-align: top;
 }
 
 .orbital-site .reader-body th {
-	background: var(--surface-raised);
+	background: var(--yuzu-panel-inset);
+	color: var(--yuzu-ink-strong);
+	font-weight: 700;
 	text-align: left;
 }
 
-.orbital-site .reader-body .expressive-code {
-	margin: 28px 0;
-	max-width: 100%;
-	font-size: 13px;
+.orbital-site .reader-body tbody tr:nth-child(even) {
+	background: color-mix(in srgb, var(--yuzu-pink-soft) 35%, transparent);
 }
 
-.orbital-site .reader-body .expressive-code .frame, .orbital-site .reader-body .expressive-code pre {
-	background: var(--surface-inset) !important;
-	border-radius: 2px !important;
+/* Expressive Code & Preformatted Code Blocks */
+.orbital-site .reader-body pre {
+	position: relative;
+	overflow: auto;
+	padding: 18px 20px;
+	border-radius: 14px;
+	border: 1.5px solid var(--yuzu-border);
+	background: var(--yuzu-panel-inset);
+	font-size: 0.84em;
+	line-height: 1.65;
+}
+
+.orbital-site .reader-body .expressive-code {
+	margin: 1.6em 0;
+	max-width: 100%;
+	font-size: 0.85em;
 }
 
 .orbital-site .reader-body .expressive-code .frame {
-	border: 1px solid var(--rule);
-	box-shadow: 0 4px 14px #0002;
+	border-radius: 14px !important;
+	border: 1.5px solid var(--yuzu-border) !important;
+	box-shadow: 0 6px 18px rgba(72, 58, 114, 0.1) !important;
+	overflow: hidden;
 }
 
-.orbital-site .reader-body .expressive-code .gutter .ln {
-	color: var(--subtle) !important;
+.orbital-site .reader-body .expressive-code pre {
+	border: 0 !important;
+	border-radius: 14px !important;
+	padding: 16px 18px !important;
+}
+
+.orbital-site .reader-body .expressive-code pre > code {
+	display: block;
+	padding: 0;
+	border: 0;
+	background: transparent;
+}
+
+.orbital-site .reader-body .expressive-code .ec-line {
+	display: flex !important;
+	align-items: baseline;
+	min-height: 1.55em;
+}
+
+.orbital-site .reader-body .expressive-code .ec-line .gutter {
+	flex: 0 0 auto;
+	min-width: 28px;
+	margin-right: 16px;
+	text-align: right;
+	user-select: none;
+	opacity: 0.6;
+}
+
+.orbital-site .reader-body .expressive-code .ec-line .gutter .ln {
+	color: var(--yuzu-ink-soft) !important;
+	padding: 0 !important;
+}
+
+.orbital-site .reader-body .expressive-code .ec-line .code {
+	flex: 1 1 auto;
+	min-width: 0;
+	padding: 0 !important;
+	white-space: pre;
+}
+
+.orbital-site .reader-body .expressive-code .frame:not(.has-title):not(.is-terminal) pre {
+	padding-top: 38px !important;
 }
 
 .orbital-site .reader-body .expressive-code [data-language]::before {
 	right: 48px;
-	top: 12px;
-	margin-right: 0;
-	font-size: var(--text-caption);
-	letter-spacing: 1px;
-	color: var(--muted);
+	top: 10px;
+	font: 700 11px var(--font-mono);
+	letter-spacing: 0.08em;
+	color: var(--yuzu-ink-soft);
 	background: transparent;
-}
-
-.orbital-site .reader-body .expressive-code .frame:not(.has-title):not(.is-terminal) pre {
-	padding-top: 42px !important;
 }
 
 .orbital-site .reader-body .copy-btn {
 	position: absolute;
-	top: 10px;
+	top: 8px;
 	right: 10px;
 	width: 30px;
 	height: 30px;
 	display: grid;
 	place-items: center;
-	background: var(--surface-raised);
-	border: 1px solid var(--rule);
-	border-radius: 0;
-	color: var(--text);
+	border-radius: 8px;
+	background: var(--yuzu-panel-strong);
+	border: 1px solid var(--yuzu-border);
+	color: var(--yuzu-ink-strong);
 }
 
 .orbital-site .reader-body .copy-btn:hover {
-	background: var(--edge);
+	border-color: var(--yuzu-pink);
+	color: var(--yuzu-pink-deep);
 }
 
 .orbital-site .reader-body .copy-btn svg {
-	width: 16px;
-	height: 16px;
+	width: 15px;
+	height: 15px;
 	fill: currentColor;
 }
 
-.orbital-site .reader-body .copy-btn .success-icon {
-	display: none;
-}
+.orbital-site .reader-body .copy-btn .success-icon { display: none; }
+.orbital-site .reader-body .copy-btn[data-copied] .success-icon { display: block; }
+.orbital-site .reader-body .copy-btn[data-copied] .copy-icon { display: none; }
 
-.orbital-site .reader-body .copy-btn[data-copied] .success-icon {
-	display: block;
-}
+.orbital-site .reader-body .katex { color: inherit; }
+.orbital-site .reader-body .katex-display { overflow-x: auto; overflow-y: hidden; }
 
-.orbital-site .reader-body .copy-btn[data-copied] .copy-icon {
-	display: none;
-}
-
-.orbital-site .reader-end {
-	margin-top: 56px;
+/* === 5. End-of-Chapter CHAPTER CLEAR Ribbon Banner === */
+.orbital-site .yuzu-nvl-clear {
+	margin-top: 44px;
 	padding-top: 24px;
-	border-top: 1px solid var(--rule);
+	border-top: 1.5px dashed var(--yuzu-border);
 	display: flex;
-	justify-content: space-between;
-	gap: 15px;
+	flex-direction: column;
 	align-items: center;
+	gap: 18px;
 }
 
-.orbital-site .reader-end > span {
-	font: var(--text-caption) var(--mono);
-	letter-spacing: .06em;
-	color: var(--muted);
+.orbital-site .yuzu-clear-ribbon-svg {
+	width: min(330px, 86%);
+	height: auto;
+	filter: drop-shadow(0 6px 14px rgba(238, 111, 158, 0.26));
 }
 
-.orbital-site .reader-end button {
+.orbital-site .yuzu-clear-actions {
 	display: flex;
 	align-items: center;
+	justify-content: center;
+	gap: 12px;
+	flex-wrap: wrap;
+}
+
+/* === 6. Bottom Floating Classic Yuzusoft Quick-System Dock === */
+.orbital-site .yuzu-nvl-dock {
+	position: relative;
+	z-index: 8;
+	flex: 0 0 auto;
+	align-self: center;
+	margin: -4px 0 -16px;
+	padding: 6px 26px;
+	border-radius: 999px;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
 	gap: 10px;
-	font-size: var(--text-control);
-	color: var(--text);
-	padding: 10px 0;
+	background: var(--yuzu-panel-strong);
+	border: 2px solid var(--yuzu-border);
+	box-shadow: var(--yuzu-shadow);
+	font: 700 11.5px var(--font-mono);
+	letter-spacing: 0.08em;
+	color: var(--yuzu-ink-strong);
 }
 
-.orbital-site .reader-scroll :is(button, summary):focus-visible, .orbital-site .reader-toc button:focus-visible {
-	outline: 2px solid var(--signal);
-	outline-offset: 3px;
+:root[data-theme="astral"] .orbital-site .yuzu-nvl-dock {
+	background: rgba(30, 24, 62, 0.96);
+	border-color: rgba(247, 204, 130, 0.62);
+	color: var(--yuzu-gold);
 }
 
-.orbital-site .reading-dialog.motion-paused .reader-scroll {
-	scroll-behavior: auto;
+.orbital-site .yuzu-nvl-dock button {
+	padding: 3px 8px;
+	border-radius: 999px;
+	transition: background 150ms ease, color 150ms ease;
 }
 
-@media (max-width: 1000px) {
-	.orbital-site .reader-layout {
-		grid-template-columns: 190px minmax(0, 1fr);
+.orbital-site .yuzu-nvl-dock button:hover:not(:disabled) {
+	background: var(--yuzu-pink-soft);
+	color: var(--yuzu-pink-deep);
+}
+
+:root[data-theme="astral"] .orbital-site .yuzu-nvl-dock button:hover:not(:disabled) {
+	background: var(--yuzu-gold-soft);
+	color: #ffffff;
+}
+
+.orbital-site .yuzu-nvl-dock button:disabled {
+	opacity: 0.32;
+}
+
+.orbital-site .yuzu-dock-dot {
+	color: var(--yuzu-border);
+}
+
+/* === 7. Responsive Adjustments (2K, Tablet, Mobile) === */
+@media (min-width: 2100px) {
+	.orbital-site dialog.reading-dialog.yuzu-nvl-dialog {
+		width: min(1580px, calc(100vw - 96px));
+		height: min(88svh, 1180px);
+	}
+	.orbital-site .yuzu-nvl-body {
+		grid-template-columns: 300px minmax(0, 1fr);
 	}
 	.orbital-site .reader-article {
-		padding: 38px 34px 52px;
-	}
-	.orbital-site .reader-toc {
-		padding: 34px 16px 22px;
+		max-width: 960px;
 	}
 }
 
 @media (max-width: 900px) {
-	.orbital-site .reading-dialog {
-		width: calc(100vw - 24px);
-		height: calc(100dvh - 24px);
+	.orbital-site dialog.reading-dialog.yuzu-nvl-dialog {
+		width: calc(100vw - 20px);
+		height: calc(100dvh - 28px);
 	}
-	.orbital-site .reader-layout {
+	.orbital-site .yuzu-nvl-body {
 		grid-template-columns: 1fr;
 	}
-	.orbital-site .reader-toc, .orbital-site .reader-status {
+	.orbital-site .yuzu-nvl-sidebar,
+	.orbital-site .yuzu-nvl-bow {
 		display: none;
 	}
-	.orbital-site .reader-article {
-		max-width: 740px;
-		padding: 34px 36px 48px;
+	.orbital-site .yuzu-nvl-eyebrow {
+		padding-left: 20px;
 	}
-	.orbital-site .reader-title-block {
-		padding-bottom: 24px;
-		margin-bottom: 24px;
+	.orbital-site .vn-nvl-header {
+		flex-wrap: wrap;
+		padding: 8px 16px 10px;
 	}
 	.orbital-site .reader-mobile-contents {
 		display: block;
-		border: 1px solid var(--rule);
-		border-radius: 0;
-		margin-bottom: 24px;
-		color: var(--muted);
+		margin-bottom: 20px;
+		border-radius: 14px;
+		border: 1.5px solid var(--yuzu-border);
+		background: var(--yuzu-panel-inset);
 	}
 	.orbital-site .reader-mobile-contents summary {
 		display: flex;
-		justify-content: space-between;
 		align-items: center;
+		justify-content: space-between;
+		padding: 10px 14px;
+		font-size: 13px;
+		font-weight: 700;
 		cursor: pointer;
-		padding: 11px 14px;
-		font-size: var(--text-caption);
 		list-style: none;
 	}
-	.orbital-site .reader-mobile-contents summary::-webkit-details-marker {
-		display: none;
-	}
-	.orbital-site .reader-mobile-contents summary svg {
-		transform: rotate(90deg);
-	}
-	.orbital-site .reader-mobile-contents[open] summary svg {
-		transform: rotate(-90deg);
-	}
 	.orbital-site .reader-mobile-contents nav {
-		padding: 4px 14px 12px;
-		display: grid;
+		padding: 0 14px 12px;
+		display: flex;
+		flex-direction: column;
 		gap: 6px;
 	}
 	.orbital-site .reader-mobile-contents button {
-		padding: 8px 0;
-		font-size: var(--text-control);
-		line-height: 1.6;
+		text-align: left;
+		padding: 6px 8px;
+		border-radius: 8px;
+		font-size: 13px;
+		color: var(--yuzu-ink-muted);
 	}
 	.orbital-site .reader-mobile-contents button.active {
-		color: var(--signal);
-		font-weight: 600;
+		background: var(--yuzu-pink-soft);
+		color: var(--yuzu-pink-deep);
+		font-weight: 700;
 	}
-}
-
-@media (max-width: 480px) {
-	.orbital-site .reader-body table :is(td, th) {
-		min-width: 160px;
+	.orbital-site .yuzu-nvl-dock {
+		padding: 5px 14px;
+		gap: 6px;
+		font-size: 10.5px;
 	}
-	.orbital-site .reader-body table :is(td, th):first-child {
-		min-width: 64px;
-	}
-	.orbital-site .reading-dialog {
-		width: 100vw;
-		height: 100dvh;
-		border: 0;
-		border-radius: 0;
-		clip-path: none;
-	}
-	.orbital-site .reader-header {
-		padding: 8px 14px;
-		gap: 12px;
-	}
-	.orbital-site .reader-header > button:first-child {
-		font-size: var(--text-control);
-		gap: 7px;
-	}
-	.orbital-site .reader-article {
-		padding: 28px 22px 40px;
-	}
-	.orbital-site .reader-title-block h1 {
-		font-size: 30px;
-	}
-	.orbital-site .reader-body {
-		font-size: 15px;
-		line-height: 1.95;
-	}
-	.orbital-site .reader-body > p:first-child {
-		font-size: 16px;
-	}
-	.orbital-site .reader-body h2 {
-		font-size: 22px;
-	}
-	.orbital-site .reader-eyebrow {
-		margin-bottom: 18px;
-	}
-	.orbital-site .reader-end {
-		flex-wrap: wrap;
-	}
-}
-
-.orbital-site .reader-header {
-	background: transparent;
-	box-shadow: none;
-}
-/* One opaque reading surface; keep the archive from showing through text. */
-.orbital-site dialog.reading-dialog {
-	background: var(--surface-raised);
-	border-color: color-mix(in srgb, var(--rule) 50%, transparent);
-}
-.orbital-site .reading-dialog :is(.reader-layout, .reader-toc) {
-	background: var(--surface-raised);
-}
-.orbital-site .reading-dialog .reader-header-progress { background: transparent; }
-.orbital-site .reader-header-progress {
-	display: flex;
-	align-items: baseline;
-	gap: 4px;
-	color: var(--signal);
-	font: var(--text-caption) var(--mono);
-	white-space: nowrap;
-}
-.orbital-site .reader-header-progress small { font-size: var(--text-caption); color: var(--muted); }
-.orbital-site .reader-toc-heading { flex-shrink: 0; }
-.orbital-site .reader-toc nav button.active .toc-number { color: var(--signal); }
-.orbital-site .reader-progress-card strong { margin: 8px 0 12px; }
-.orbital-site .reader-title-block {
-	position: relative;
-	border-top: 0;
-	padding-top: 0;
-	background: transparent;
-}
-.orbital-site .reader-title-block::before {
-	content: none;
-	position: absolute;
-	width: 28px;
-	height: 2px;
-	top: -1px;
-	left: 0;
-	background: var(--signal);
-}
-.orbital-site .reader-document-number { letter-spacing: 1px; font-size: var(--text-caption); }
-.orbital-site .reader-body h2 { border-left: 2px solid var(--rule); padding-left: 14px; }
-.orbital-site .reader-body strong { color: var(--paper); }
-.orbital-site .reader-body hr { border: 0; border-top: 1px solid var(--rule); margin: 36px 0; }
-.orbital-site .reader-body table { scrollbar-width: thin; scrollbar-color: var(--edge) transparent; }
-.orbital-site .reader-body tbody tr:nth-child(even) { background: color-mix(in srgb, var(--text) 2%, transparent); }
-.orbital-site .reader-scroll .reader-language-note { color: var(--muted); border-left: 2px solid var(--muted); padding: 8px 14px; background: var(--signal-soft); font-size: var(--text-caption); }
-.orbital-site .reader-body .katex { color: inherit; }
-.orbital-site .reader-body .katex-display { overflow-x: auto; overflow-y: hidden; }
-@media (max-width: 900px) {
-	.orbital-site .reader-header { gap: 12px; }
-	.orbital-site .reader-header-progress { margin-right: auto; font-size: var(--text-caption); }
-	.orbital-site .reader-document-number { letter-spacing: 0; font-size: var(--text-caption); }
-	.orbital-site .reader-mobile-contents { background: color-mix(in srgb, var(--text) 2%, transparent); }
-}
-@media (max-width: 480px) {
-	.orbital-site .reader-header { gap: 9px; }
-	.orbital-site .reader-header-progress small { display: none; }
 }

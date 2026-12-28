@@ -118,8 +118,15 @@ const fontUrls = interfaceFontUrls();
     <meta property="og:description" content={description} />
     <meta property="og:url" content={canonical} />
     <meta property="og:type" content={post ? "article" : "website"} />
+    <meta property="og:image" content={new URL("/images/yuzusoft/bg-title-day.webp", Astro.site)} />
+    <meta name="twitter:card" content="summary_large_image" />
     <title>{title}</title>
-    <link rel="icon" type="image/png" sizes="32x32" href="/favicon/miao-mark-32.png" />
+    <link rel="icon" type="image/svg+xml" href="/favicon/yuzu-favicon.svg" />
+    <link rel="icon" type="image/png" sizes="32x32" href="/favicon/yuzu-favicon-32.png" />
+    <link rel="icon" type="image/png" sizes="64x64" href="/favicon/yuzu-favicon-64.png" />
+    <link rel="icon" type="image/png" sizes="192x192" href="/favicon/yuzu-favicon-192.png" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/favicon/yuzu-favicon-180.png" />
+    <link rel="manifest" href="/site.webmanifest" />
     <link rel="alternate" type="application/rss+xml" title={siteConfig.title} href={lang === "en" ? "/en/rss.xml" : "/rss.xml"} />
     {initialWelcome ? (
       <link rel="preload" as="image" href="/images/yuzusoft/bg-title-day.webp" />
