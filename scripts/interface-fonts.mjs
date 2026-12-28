@@ -82,10 +82,9 @@ export function interfaceFontUrls() {
 		interface: `/_fonts/${hash}/interface.css`,
 		reader: `/_fonts/${hash}/reader.css`,
 		styles: Object.fromEntries(
-			Object.keys(styleGroups).map((name) => [
-				name,
-				`/_fonts/${hash}/${name}.css`,
-			]),
+			Object.entries(styleGroups)
+				.filter(([, names]) => names.length > 0)
+				.map(([name]) => [name, `/_fonts/${hash}/${name}.css`]),
 		),
 	};
 }
@@ -173,6 +172,7 @@ async function generate() {
 			`${readerFaces.join("\n")}\n.orbital-site[data-article-fonts]{--sans:"Noto Sans SC Variable","Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;--display:"Source Serif 4 Variable","Noto Serif SC Variable",Georgia,"Songti SC",SimSun,serif;--mono:"JetBrains Mono Variable","Noto Sans SC Variable",monospace}\n.reader-body,.article-document{--sans:"Orbital Noto Sans SC Variable","Noto Sans SC Variable","Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;--display:"Source Serif 4 Variable","Orbital Noto Serif SC Variable","Noto Serif SC Variable",Georgia,"Songti SC",SimSun,serif;--mono:"JetBrains Mono Variable","Orbital Noto Sans SC Variable","Noto Sans SC Variable",monospace}`,
 		);
 		for (const [group, css] of Object.entries(styles)) {
+			if (!css) continue;
 			const minified = await transform(css, {
 				loader: "css",
 				minify: true,

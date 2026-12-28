@@ -21,6 +21,7 @@ import {
 	hydrateVnProgress,
 	recordArticleRead,
 } from "../../features/orbital/vn-progress";
+import { collectSeriesPostSlugs } from "../../features/orbital/series-utils";
 import YuzuAnimatedStage from "../yuzusoft/YuzuAnimatedStage.svelte";
 import YuzuHeaderRibbon from "../yuzusoft/YuzuHeaderRibbon.svelte";
 import YuzuBottomHud from "../yuzusoft/YuzuBottomHud.svelte";
@@ -87,20 +88,12 @@ let query = $state("");
 let seriesFilter = $state("");
 let sort = $state<"newest" | "oldest">("newest");
 
-function collectSeriesPosts(slug: string): string[] {
-	const entry = series.find((s) => s.slug === slug);
-	if (!entry) return [];
-	const children = series
-		.filter((s) => s.parent === slug)
-		.flatMap((c) => collectSeriesPosts(c.slug));
-	return [...new Set([...children, ...(entry.posts ?? [])])];
-}
-
 let selectedPostSlug = $state(posts[0]?.slug ?? "");
 let selectedSeriesSlug = $state(
 	initialSeries ||
 		series.find(
-			(entry) => !entry.parent && collectSeriesPosts(entry.slug).length > 0,
+			(entry) =>
+				!entry.parent && collectSeriesPostSlugs(series, entry.slug).length > 0,
 		)?.slug ||
 		series[0]?.slug ||
 		"",
@@ -159,7 +152,9 @@ const filteredPosts = $derived.by(() => {
 		if (tag && !post.tags.includes(tag)) return false;
 		if (seriesFilter) {
 			const matchDirect = post.series === seriesFilter;
-			const matchInTree = collectSeriesPosts(seriesFilter).includes(post.slug);
+			const matchInTree = collectSeriesPostSlugs(series, seriesFilter).includes(
+				post.slug,
+			);
 			if (!matchDirect && !matchInTree) return false;
 		}
 		if (q) {
@@ -219,7 +214,7 @@ function applyTheme(next: "daylight" | "astral") {
 		document.documentElement.dataset.theme = next;
 		const meta = document.querySelector('meta[name="theme-color"]');
 		if (meta) {
-			meta.setAttribute("content", next === "daylight" ? "#e4f0ff" : "#161329");
+			meta.setAttribute("content", next === "daylight" ? "#eef6ff" : "#18162c");
 		}
 	}
 	try {
@@ -279,19 +274,24 @@ function returnToTitle(event?: MouseEvent) {
 		event.preventDefault();
 	}
 	welcome = true;
-	pushUrl(`${localePrefix}/hello-world/`);
+	pushUrl(`${localePrefix}${welcomePath}`);
 }
 
 function openPost(post: ArchivePost) {
 	selectedPostSlug = post.slug;
-	recordArticleRead(post.slug, post.title, post.url);
+	recordArticleRead({
+		slug: post.slug,
+		title: post.title,
+		url: post.url,
+		seriesTitle: post.seriesTitle || "",
+	});
 	pushUrl(post.url);
 	void articleReader?.open(post);
 }
 
 function closeReader() {
 	if (welcome) {
-		pushUrl(`${localePrefix}/hello-world/`);
+		pushUrl(`${localePrefix}${welcomePath}`);
 	} else {
 		pushUrl(sectionHref(section));
 	}
@@ -350,7 +350,12 @@ onMount(() => {
 		if (matched) {
 			welcome = false;
 			section = "articles";
-			recordArticleRead(matched.slug, matched.title, matched.url);
+			recordArticleRead({
+				slug: matched.slug,
+				title: matched.title,
+				url: matched.url,
+				seriesTitle: matched.seriesTitle || "",
+			});
 			void articleReader?.open(matched);
 		}
 	}
@@ -430,7 +435,6 @@ onMount(() => {
 				{localePrefix}
 				authorName={profile.name}
 				authorAvatar={profile.avatar || "/images/orbital/author-avatar-210.webp"}
-				authorBio={profile.bio || ""}
 				{theme}
 				{motionEnabled}
 				onEnterSection={(target) => navigateToSection(target)}
@@ -452,7 +456,7 @@ onMount(() => {
 				searchOpen = true;
 				requestAnimationFrame(() => searchInputEl?.focus());
 			}}
-			onOpenConfig={() => (configOpen = true)}
+			onOpenConfig={() => configModal?.open()}
 			onReturnTitle={() => returnToTitle()}
 		/>
 
@@ -515,7 +519,8 @@ onMount(() => {
 					{lang}
 					{profile}
 					onReadArticles={() => navigateToSection("articles")}
-					onOpenSeries={() => navigateToSection("series")}
+					onOpenSeries={(slug) =>
+						navigateToSection("series", slug ? { series: slug } : undefined)}
 					onOpenContributions={() => navigateToSection("code")}
 				/>
 			{/if}
@@ -530,7 +535,7 @@ onMount(() => {
 			authorName={profile.name}
 			onNavigateSection={handleNavClick}
 			onReturnTitle={returnToTitle}
-			onOpenConfig={() => (configOpen = true)}
+			onOpenConfig={() => configModal?.open()}
 			onToggleMotion={toggleMotion}
 			{sectionHref}
 		/>

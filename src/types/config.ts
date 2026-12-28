@@ -31,8 +31,15 @@ export type ProfileConfig = {
 	avatar?: string;
 	avatarSrcSet?: string;
 	name: string;
+	handle?: string;
 	bio?: string;
 	bioTranslations?: Partial<Record<Locale, string>>;
+	honors?: string[];
+	timeline?: {
+		year: string;
+		title: string;
+		sub: string;
+	}[];
 	affiliations?: {
 		institution: string;
 		institutionAbbreviation?: string;

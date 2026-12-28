@@ -6,6 +6,8 @@ import type {
 	ContributionDetailsSnapshot,
 } from "../../lib/contributions/types";
 import { createTranslations } from "../../features/orbital/i18n";
+import { contributionQueue } from "../../lib/contributions/overview";
+import { projectRecords } from "../../lib/contributions/projects";
 import {
 	HEROINE_CAST,
 	heroineForProject,
@@ -54,8 +56,11 @@ type UnifiedRecord = {
 	summary: string;
 };
 
-function repoSlug(repositoryUrl: string) {
-	return repositoryUrl.replace(/^https:\/\/github\.com\//, "").toLowerCase();
+function repoSlug(repositoryUrl?: string) {
+	return (repositoryUrl ?? "")
+		.replace(/^https:\/\/github\.com\//, "")
+		.replace(/\/$/, "")
+		.toLowerCase();
 }
 
 const detailByUrl = $derived(
@@ -66,79 +71,59 @@ const activeProject = $derived(
 	projects.find((p) => p.id === selectedProjectId) ?? projects[0],
 );
 
-const records = $derived.by<UnifiedRecord[]>(() => {
-	const out: UnifiedRecord[] = [];
-	const targetProjects = activeProject ? [activeProject] : projects;
+const projectSourceRecords = $derived(
+	activeProject ? projectRecords(activeProject, activity, details) : [],
+);
 
-	for (const project of targetProjects) {
-		const slug = repoSlug(project.repository);
-		const actItems = (activity.items ?? []).filter(
-			(item) => item.repository.toLowerCase() === slug,
-		);
+const activeQueue = $derived(
+	contributionQueue(
+		projectSourceRecords,
+		mode === "activity" ? "active" : "archive",
+		kindFilter,
+	),
+);
 
-		if (mode === "activity") {
-			for (const item of actItems) {
-				const kind = item.kind.toLowerCase().includes("issue") ? "issue" : "pr";
-				const detail = detailByUrl.get(item.url);
-				out.push({
-					key: `act:${project.id}:${item.number}`,
-					projectId: project.id,
-					projectName: project.name,
-					kind,
-					title: item.title,
-					refLabel: `#${item.number}`,
-					dateLabel: (item.updatedAt || "").slice(0, 10),
-					stateLabel:
-						item.state === "merged"
-							? t("已合并")
-							: item.state === "closed"
-								? t("已关闭")
-								: t("进行中"),
-					isMerged: item.state === "merged" || item.state === "closed",
-					url: item.url,
-					summary: detail?.trailers || "",
-				});
-			}
-		}
+const archiveCount = $derived(
+	contributionQueue(projectSourceRecords, "archive").counts.all,
+);
 
-		if (mode === "archive" || out.length === 0) {
-			for (const item of project.items ?? []) {
-				const sha = item.sha.slice(0, 8);
-				const url =
-					item.pullRequest?.url ||
-					item.mailingListUrl ||
-					`${project.repository}/commit/${item.sha}`;
-				const detail = detailByUrl.get(url);
-				out.push({
-					key: `commit:${project.id}:${sha}`,
-					projectId: project.id,
-					projectName: project.name,
-					kind: item.pullRequest ? "pr" : "commit",
-					title: item.title,
-					refLabel: item.pullRequest ? `#${item.pullRequest.number}` : sha,
-					dateLabel: item.date.slice(0, 10),
-					stateLabel: t("已合并"),
-					isMerged: true,
-					url,
-					summary: detail?.trailers || "",
-				});
-			}
-		}
-	}
-
-	const seen = new Set<string>();
-	return out.filter((item) => {
-		if (seen.has(item.key)) return false;
-		seen.add(item.key);
-		return true;
+const filteredRecords = $derived.by<UnifiedRecord[]>(() => {
+	if (!activeProject) return [];
+	return activeQueue.records.map((item) => {
+		const detail = item.url ? detailByUrl.get(item.url) : undefined;
+		const url =
+			item.url ||
+			item.discussionUrl ||
+			(activeProject.repository && item.sha
+				? `${activeProject.repository}/commit/${item.sha}`
+				: activeProject.repository || "#");
+		const stateLabel =
+			item.kind === "commit" || item.state === "merged"
+				? t("已合并")
+				: item.state === "closed"
+					? t("已关闭")
+					: t("进行中");
+		return {
+			key: `${activeProject.id}:${item.id}`,
+			projectId: activeProject.id,
+			projectName: activeProject.name,
+			kind: item.kind,
+			title: item.title,
+			refLabel:
+				item.kind === "commit"
+					? (item.sha ?? item.reference).slice(0, 8)
+					: `#${item.number ?? item.reference}`,
+			dateLabel: (item.date || "").slice(0, 10),
+			stateLabel,
+			isMerged:
+				item.kind === "commit" ||
+				item.state === "merged" ||
+				item.state === "closed",
+			url,
+			summary: detail?.trailers || "",
+		};
 	});
 });
-
-const filteredRecords = $derived(
-	kindFilter === "all"
-		? records
-		: records.filter((item) => item.kind === kindFilter),
-);
 
 $effect(() => {
 	if (
@@ -162,17 +147,15 @@ function projectTopic(id: string) {
 }
 
 function projectStats(project: ContributionProject) {
-	const slug = repoSlug(project.repository);
-	const actItems = (activity.items ?? []).filter(
-		(item) => item.repository.toLowerCase() === slug,
-	);
-	const prCount = actItems.filter(
-		(i) => !i.kind.toLowerCase().includes("issue"),
-	).length;
-	const issueCount = actItems.filter((i) =>
-		i.kind.toLowerCase().includes("issue"),
-	).length;
-	const commitCount = project.items?.length ?? 0;
+	const all = projectRecords(project, activity, details);
+	let prCount = 0;
+	let issueCount = 0;
+	let commitCount = 0;
+	for (const item of all) {
+		if (item.kind === "pr") prCount += 1;
+		else if (item.kind === "issue") issueCount += 1;
+		else commitCount += 1;
+	}
 	return { prCount, issueCount, commitCount };
 }
 </script>
@@ -321,6 +304,19 @@ function projectStats(project: ContributionProject) {
 						</button>
 					{:else}
 						<p class="yuzu-briefing-summary">{t("当前筛选下没有记录。")}</p>
+						{#if mode === "activity" && archiveCount > 0}
+							<button
+								type="button"
+								class="yuzu-btn-cream"
+								onclick={() => {
+									onModeChange("archive");
+									kindFilter = "all";
+								}}
+							>
+								<span>{t("历史档案")}</span>
+								<TerminalIcon name="chevron-right" size={13} />
+							</button>
+						{/if}
 					{/each}
 				</div>
 			</YuzuFiligreeFrame>
@@ -377,7 +373,7 @@ function projectStats(project: ContributionProject) {
 							<span>{t("查看这条记录")}</span>
 							<TerminalIcon name="arrow-up-right" size={14} />
 						</a>
-						{#if activeProject}
+						{#if activeProject?.repository}
 							<a
 								href={activeProject.repository}
 								target="_blank"

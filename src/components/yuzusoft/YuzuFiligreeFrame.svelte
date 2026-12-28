@@ -22,34 +22,15 @@ const {
 	<span class="yuzu-frame-inner" aria-hidden="true"></span>
 
 	<!-- Four ornate Yuzusoft botanical & star filigree corner ornaments -->
-	<svg class="yuzu-filigree yuzu-filigree--tl" viewBox="0 0 44 44" aria-hidden="true">
-		<path d="M3 28 C3 11 11 3 28 3" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" />
-		<path d="M7 20 C7 12 12 7 20 7" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round" opacity="0.65" />
-		<path d="M12 12 L14 8 L16 12 L20 14 L16 16 L14 20 L12 16 L8 14 Z" fill="currentColor" opacity="0.72" />
-		<circle cx="28" cy="3" r="1.8" fill="currentColor" opacity="0.8" />
-		<circle cx="3" cy="28" r="1.8" fill="currentColor" opacity="0.8" />
-	</svg>
-	<svg class="yuzu-filigree yuzu-filigree--tr" viewBox="0 0 44 44" aria-hidden="true">
-		<path d="M3 28 C3 11 11 3 28 3" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" />
-		<path d="M7 20 C7 12 12 7 20 7" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round" opacity="0.65" />
-		<path d="M12 12 L14 8 L16 12 L20 14 L16 16 L14 20 L12 16 L8 14 Z" fill="currentColor" opacity="0.72" />
-		<circle cx="28" cy="3" r="1.8" fill="currentColor" opacity="0.8" />
-		<circle cx="3" cy="28" r="1.8" fill="currentColor" opacity="0.8" />
-	</svg>
-	<svg class="yuzu-filigree yuzu-filigree--bl" viewBox="0 0 44 44" aria-hidden="true">
-		<path d="M3 28 C3 11 11 3 28 3" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" />
-		<path d="M7 20 C7 12 12 7 20 7" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round" opacity="0.65" />
-		<path d="M12 12 L14 8 L16 12 L20 14 L16 16 L14 20 L12 16 L8 14 Z" fill="currentColor" opacity="0.72" />
-		<circle cx="28" cy="3" r="1.8" fill="currentColor" opacity="0.8" />
-		<circle cx="3" cy="28" r="1.8" fill="currentColor" opacity="0.8" />
-	</svg>
-	<svg class="yuzu-filigree yuzu-filigree--br" viewBox="0 0 44 44" aria-hidden="true">
-		<path d="M3 28 C3 11 11 3 28 3" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" />
-		<path d="M7 20 C7 12 12 7 20 7" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round" opacity="0.65" />
-		<path d="M12 12 L14 8 L16 12 L20 14 L16 16 L14 20 L12 16 L8 14 Z" fill="currentColor" opacity="0.72" />
-		<circle cx="28" cy="3" r="1.8" fill="currentColor" opacity="0.8" />
-		<circle cx="3" cy="28" r="1.8" fill="currentColor" opacity="0.8" />
-	</svg>
+	{#each ["tl", "tr", "bl", "br"] as corner (corner)}
+		<svg class={`yuzu-filigree yuzu-filigree--${corner}`} viewBox="0 0 44 44" aria-hidden="true">
+			<path d="M3 28 C3 11 11 3 28 3" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" />
+			<path d="M7 20 C7 12 12 7 20 7" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round" opacity="0.65" />
+			<path d="M12 12 L14 8 L16 12 L20 14 L16 16 L14 20 L12 16 L8 14 Z" fill="currentColor" opacity="0.72" />
+			<circle cx="28" cy="3" r="1.8" fill="currentColor" opacity="0.8" />
+			<circle cx="3" cy="28" r="1.8" fill="currentColor" opacity="0.8" />
+		</svg>
+	{/each}
 
 	{#if ribbon === "corner-pink" || ribbon === "bow-dual"}
 		<span class="yuzu-corner-sash yuzu-corner-sash--tl" aria-hidden="true"></span>

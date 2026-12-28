@@ -3,6 +3,10 @@ import { onMount } from "svelte";
 import type { Locale } from "../../constants/locales";
 import type { ArchivePost, ArchiveSeries } from "./types";
 import { createTranslations } from "../../features/orbital/i18n";
+import {
+	collectSeriesPostSlugs,
+	splitSeriesTitle,
+} from "../../features/orbital/series-utils";
 import { siteConfig } from "../../config";
 import {
 	HEROINE_CAST,
@@ -63,12 +67,7 @@ const t = $derived(createTranslations(lang).t);
 const readSet = $derived(new Set($vnProgress.readSlugs));
 
 function collectPostSlugs(slug: string): string[] {
-	const entry = series.find((item) => item.slug === slug);
-	if (!entry) return [];
-	const childSlugs = series
-		.filter((item) => item.parent === slug)
-		.flatMap((child) => collectPostSlugs(child.slug));
-	return [...new Set([...childSlugs, ...(entry.posts ?? [])])];
+	return collectSeriesPostSlugs(series, slug);
 }
 
 const rootSeriesList = $derived(
@@ -92,7 +91,7 @@ $effect(() => {
 });
 
 function shortTitle(title: string) {
-	return title.split(/[：:]/)[0]?.trim() || title;
+	return splitSeriesTitle(title).label;
 }
 
 const flow = $derived.by(() => {

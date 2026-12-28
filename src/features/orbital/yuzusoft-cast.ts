@@ -183,28 +183,51 @@ export const SLOT_THUMBS = {
 	verilog: "/images/yuzusoft/thumb-verilog.webp",
 } as const;
 
+const HEROINE_MATCH_RULES: ReadonlyArray<{
+	heroine: HeroineId;
+	keywords: readonly string[];
+}> = [
+	{ heroine: "murasame", keywords: ["memory", "内存"] },
+	{ heroine: "mako", keywords: ["vfs"] },
+	{ heroine: "yoshino", keywords: ["erofs", "fs", "文件"] },
+	{ heroine: "nene", keywords: ["boot", "启动"] },
+	{ heroine: "nanami", keywords: ["bsv", "bluespec"] },
+	{ heroine: "noa", keywords: ["chisel"] },
+	{ heroine: "amane", keywords: ["verilog", "systemverilog"] },
+	{ heroine: "ayase", keywords: ["hdl", "硬件设计语言", "hardware-language"] },
+	{ heroine: "meguru", keywords: ["cpu"] },
+	{ heroine: "kurumi", keywords: ["riscv", "risc-v"] },
+];
+
+const THUMB_MATCH_RULES: ReadonlyArray<{
+	thumb: keyof typeof SLOT_THUMBS;
+	keywords: readonly string[];
+}> = [
+	{ thumb: "memory", keywords: ["memory", "内存"] },
+	{ thumb: "vfs", keywords: ["vfs"] },
+	{ thumb: "erofs", keywords: ["erofs", "文件"] },
+	{ thumb: "chisel", keywords: ["chisel"] },
+	{ thumb: "verilog", keywords: ["verilog"] },
+	{ thumb: "hardware", keywords: ["bsv", "riscv", "risc-v", "cpu"] },
+];
+
+const THUMB_POOL = Object.values(SLOT_THUMBS);
+
+function resolveHeroine(text: string, index: number): YuzusoftHeroine {
+	const key = text.toLowerCase();
+	for (const rule of HEROINE_MATCH_RULES) {
+		if (rule.keywords.some((kw) => key.includes(kw))) {
+			return HEROINE_CAST[rule.heroine];
+		}
+	}
+	return HEROINE_LIST[Math.abs(index) % HEROINE_LIST.length];
+}
+
 export function heroineForSeries(
 	slugOrTitle: string | undefined,
 	index = 0,
 ): YuzusoftHeroine {
-	const key = (slugOrTitle ?? "").toLowerCase();
-	if (key.includes("memory") || key.includes("内存"))
-		return HEROINE_CAST.murasame;
-	if (key.includes("vfs")) return HEROINE_CAST.mako;
-	if (key.includes("erofs") || key.includes("fs") || key.includes("文件"))
-		return HEROINE_CAST.yoshino;
-	if (key.includes("boot") || key.includes("启动")) return HEROINE_CAST.nene;
-	if (key.includes("bsv") || key.includes("bluespec"))
-		return HEROINE_CAST.nanami;
-	if (key.includes("chisel")) return HEROINE_CAST.noa;
-	if (key.includes("verilog") || key.includes("systemverilog"))
-		return HEROINE_CAST.amane;
-	if (key.includes("hdl") || key.includes("硬件设计语言"))
-		return HEROINE_CAST.ayase;
-	if (key.includes("cpu")) return HEROINE_CAST.meguru;
-	if (key.includes("riscv") || key.includes("risc-v"))
-		return HEROINE_CAST.kurumi;
-	return HEROINE_LIST[Math.abs(index) % HEROINE_LIST.length];
+	return resolveHeroine(slugOrTitle ?? "", index);
 }
 
 export function heroineForArticle(
@@ -212,22 +235,7 @@ export function heroineForArticle(
 	seriesKey: string | undefined,
 	index = 0,
 ): YuzusoftHeroine {
-	const combined = `${slugOrTitle ?? ""} ${seriesKey ?? ""}`.toLowerCase();
-	if (combined.includes("memory") || combined.includes("物理内存"))
-		return HEROINE_CAST.murasame;
-	if (combined.includes("vfs")) return HEROINE_CAST.mako;
-	if (combined.includes("erofs")) return HEROINE_CAST.yoshino;
-	if (combined.includes("boot") || combined.includes("启动"))
-		return HEROINE_CAST.nene;
-	if (combined.includes("bsv")) return HEROINE_CAST.nanami;
-	if (combined.includes("chisel")) return HEROINE_CAST.noa;
-	if (combined.includes("verilog")) return HEROINE_CAST.amane;
-	if (combined.includes("cpu")) return HEROINE_CAST.meguru;
-	if (combined.includes("hdl") || combined.includes("硬件设计语言"))
-		return HEROINE_CAST.ayase;
-	if (combined.includes("riscv") || combined.includes("risc-v"))
-		return HEROINE_CAST.kurumi;
-	return HEROINE_LIST[Math.abs(index) % HEROINE_LIST.length];
+	return resolveHeroine(`${slugOrTitle ?? ""} ${seriesKey ?? ""}`, index);
 }
 
 export function thumbForArticle(
@@ -236,15 +244,12 @@ export function thumbForArticle(
 	index = 0,
 ): string {
 	const key = `${slugOrTitle ?? ""} ${seriesKey ?? ""}`.toLowerCase();
-	if (key.includes("memory") || key.includes("内存")) return SLOT_THUMBS.memory;
-	if (key.includes("vfs")) return SLOT_THUMBS.vfs;
-	if (key.includes("erofs") || key.includes("文件")) return SLOT_THUMBS.erofs;
-	if (key.includes("chisel")) return SLOT_THUMBS.chisel;
-	if (key.includes("verilog")) return SLOT_THUMBS.verilog;
-	if (key.includes("bsv") || key.includes("riscv") || key.includes("cpu"))
-		return SLOT_THUMBS.hardware;
-	const pool = Object.values(SLOT_THUMBS);
-	return pool[Math.abs(index) % pool.length];
+	for (const rule of THUMB_MATCH_RULES) {
+		if (rule.keywords.some((kw) => key.includes(kw))) {
+			return SLOT_THUMBS[rule.thumb];
+		}
+	}
+	return THUMB_POOL[Math.abs(index) % THUMB_POOL.length];
 }
 
 export function heroineForProject(

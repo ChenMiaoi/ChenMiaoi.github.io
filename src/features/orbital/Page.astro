@@ -26,7 +26,6 @@ import "../../styles/tailwind.css";
 import "@fontsource-variable/jetbrains-mono";
 import "@fontsource-variable/source-serif-4";
 import "@fontsource/allura/latin-400.css";
-import "@fontsource-variable/oswald";
 
 interface Props {
 	lang?: Locale;
@@ -91,13 +90,13 @@ const fontUrls = interfaceFontUrls();
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     {!post && <link rel="stylesheet" href={fontUrls.interface} />}
     <link rel="stylesheet" href={fontUrls.styles.base} />
-    {!initialWelcome && <link rel="stylesheet" href={fontUrls.styles[section]} />}
+    {!initialWelcome && fontUrls.styles[section] && <link rel="stylesheet" href={fontUrls.styles[section]} />}
     {post && <link rel="stylesheet" href={fontUrls.styles.reading} />}
     {post && <link rel="stylesheet" href={fontUrls.reader} />}
     <link rel="stylesheet" href={fontUrls.styles.shared} data-orbital-overrides />
     {notFound && <meta name="robots" content="noindex" />}
     <meta name="description" content={description} />
-    <meta name="theme-color" content="#0b1020" />
+    <meta name="theme-color" content="#eef6ff" />
     <script is:inline>
       (() => {
         try {

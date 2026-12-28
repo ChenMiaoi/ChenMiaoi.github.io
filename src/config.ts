@@ -18,12 +18,27 @@ export const profileConfig: ProfileConfig = {
 	avatarSrcSet:
 		"/images/orbital/author-avatar-210.webp 210w, /images/orbital/author-avatar-420.webp 420w",
 	name: "Chen Miao",
+	handle: "@ChenMiaoi",
 	bio: "A programmer fascinated by operating systems and low-level architecture.",
 	bioTranslations: {
 		zh_CN: "专注于操作系统与底层架构的程序员。",
 		zh_TW: "專注於作業系統與底層架構的程式設計師。",
 		ja: "OS と低レベルアーキテクチャに関心を持つプログラマーです。",
 	},
+	honors: [
+		"LLVM Clang Frontend Committer",
+		"Linux Kernel Contributor",
+		"QEMU Contributor",
+	],
+	timeline: [
+		{ year: "2026", title: "Google Summer of Code", sub: "EROFS" },
+		{ year: "2025", title: "Google Summer of Code", sub: "OpenRISC" },
+		{
+			year: "2024",
+			title: "Open Source Promotion Plan",
+			sub: "Harmony ArkTS RISC-V",
+		},
+	],
 	affiliations: [
 		{
 			institution: "The Hong Kong Polytechnic University",

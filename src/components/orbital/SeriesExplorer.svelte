@@ -2,6 +2,10 @@
 import type { Locale } from "../../constants/locales";
 import type { ArchivePost, ArchiveSeries } from "./types";
 import { createTranslations } from "../../features/orbital/i18n";
+import {
+	collectSeriesPostSlugs,
+	splitSeriesTitle,
+} from "../../features/orbital/series-utils";
 import { heroineForSeries } from "../../features/orbital/yuzusoft-cast";
 import { vnProgress } from "../../features/orbital/vn-progress";
 import YuzuFiligreeFrame from "../yuzusoft/YuzuFiligreeFrame.svelte";
@@ -34,12 +38,7 @@ let showEmpty = $state(false);
 let selectedBranch = $state("");
 
 function collectPostSlugs(slug: string): string[] {
-	const entry = series.find((item) => item.slug === slug);
-	if (!entry) return [];
-	const childSlugs = series
-		.filter((item) => item.parent === slug)
-		.flatMap((child) => collectPostSlugs(child.slug));
-	return [...new Set([...childSlugs, ...(entry.posts ?? [])])];
+	return collectSeriesPostSlugs(series, slug);
 }
 
 const roots = $derived(series.filter((entry) => !entry.parent));
@@ -107,12 +106,11 @@ const nextUnread = $derived(
 );
 
 function seriesLabel(title: string) {
-	return title.split(/[：:]/)[0]?.trim() || title;
+	return splitSeriesTitle(title).label;
 }
 
 function seriesSubtitle(title: string) {
-	const parts = title.split(/[：:]/);
-	return parts.length > 1 ? parts.slice(1).join("：").trim() : "";
+	return splitSeriesTitle(title).subtitle;
 }
 </script>
 

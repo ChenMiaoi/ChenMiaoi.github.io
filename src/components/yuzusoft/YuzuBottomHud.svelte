@@ -1,6 +1,6 @@
 <script lang="ts">
 import type { Locale } from "../../constants/locales";
-import type { Section } from "../../lib/content/navigation";
+import { welcomePath, type Section } from "../../lib/content/navigation";
 import { createTranslations } from "../../features/orbital/i18n";
 import { siteConfig } from "../../config";
 import TerminalIcon from "../orbital/TerminalIcon.svelte";
@@ -57,7 +57,7 @@ const navItems = $derived<Array<{ id: Section; en: string; label: string }>>([
 
 	<nav class="yuzu-hud-nav" aria-label={t("主导航")}>
 		<a
-			href={`${localePrefix}/hello-world/`}
+			href={`${localePrefix}${welcomePath}`}
 			class="yuzu-hud-link"
 			onclick={onReturnTitle}
 		>

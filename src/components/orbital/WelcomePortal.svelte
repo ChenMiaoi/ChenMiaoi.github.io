@@ -11,7 +11,6 @@ interface Props {
 	localePrefix: string;
 	authorName: string;
 	authorAvatar: string;
-	authorBio: string;
 	theme: "daylight" | "astral";
 	motionEnabled: boolean;
 	onEnterSection: (section: Section) => void;

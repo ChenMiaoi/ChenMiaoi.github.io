@@ -14,7 +14,7 @@ interface Props {
 	lang: Locale;
 	profile: ProfileConfig;
 	onReadArticles: () => void;
-	onOpenSeries: () => void;
+	onOpenSeries: (seriesSlug?: string) => void;
 	onOpenContributions: () => void;
 }
 
@@ -31,21 +31,9 @@ const t = $derived(createTranslations(lang).t);
 let selectedHeroineId = $state<HeroineId>("kanna");
 const activeHeroine = $derived(HEROINE_CAST[selectedHeroineId]);
 
-const honors = [
-	"LLVM Clang Frontend Committer",
-	"Linux Kernel Contributor",
-	"QEMU Contributor",
-];
-
-const timeline = [
-	{ year: "2026", title: "Google Summer of Code", sub: "EROFS" },
-	{ year: "2025", title: "Google Summer of Code", sub: "OpenRISC" },
-	{
-		year: "2024",
-		title: "Open Source Promotion Plan",
-		sub: "Harmony ArkTS RISC-V",
-	},
-];
+const honors = $derived(profile.honors ?? []);
+const timeline = $derived(profile.timeline ?? []);
+const profileHandle = $derived(profile.handle ?? "");
 
 function formatPeriod(start?: string, end?: string) {
 	if (!start) return "";
@@ -120,7 +108,9 @@ function formatPeriod(start?: string, end?: string) {
 			<header class="yuzu-sheet-header">
 				<div class="yuzu-sheet-name-row">
 					<h1>{profile.name}</h1>
-					<span class="yuzu-sheet-handle">{"@ChenMiaoi"}</span>
+					{#if profileHandle}
+						<span class="yuzu-sheet-handle">{profileHandle}</span>
+					{/if}
 				</div>
 				<span class="yuzu-sheet-heroine-tag">
 					{`${activeHeroine.name} · ${activeHeroine.work} — 「${activeHeroine.quote}」`}
@@ -153,29 +143,35 @@ function formatPeriod(start?: string, end?: string) {
 				</section>
 			{/if}
 
-			<section class="yuzu-sheet-section">
-				<h2 class="yuzu-sheet-sec-title">
-					<span aria-hidden="true">★</span>
-					<span aria-hidden="true">{"TITLES & HONORS"}</span>
-					<span>{t("开源贡献与项目经历")}</span>
-				</h2>
-				<div class="yuzu-tag-list">
-					{#each honors as honor}
-						<span class="yuzu-honor-pill">{honor}</span>
-					{/each}
-				</div>
-				<ul class="yuzu-timeline-list">
-					{#each timeline as entry}
-						<li>
-							<span>
-								<span class="yuzu-timeline-year">{entry.year}</span>
-								<strong>{entry.title}</strong>
-							</span>
-							<span class="yuzu-timeline-sub">{entry.sub}</span>
-						</li>
-					{/each}
-				</ul>
-			</section>
+			{#if honors.length || timeline.length}
+				<section class="yuzu-sheet-section">
+					<h2 class="yuzu-sheet-sec-title">
+						<span aria-hidden="true">★</span>
+						<span aria-hidden="true">{"TITLES & HONORS"}</span>
+						<span>{t("开源贡献与项目经历")}</span>
+					</h2>
+					{#if honors.length}
+						<div class="yuzu-tag-list">
+							{#each honors as honor}
+								<span class="yuzu-honor-pill">{honor}</span>
+							{/each}
+						</div>
+					{/if}
+					{#if timeline.length}
+						<ul class="yuzu-timeline-list">
+							{#each timeline as entry}
+								<li>
+									<span>
+										<span class="yuzu-timeline-year">{entry.year}</span>
+										<strong>{entry.title}</strong>
+									</span>
+									<span class="yuzu-timeline-sub">{entry.sub}</span>
+								</li>
+							{/each}
+						</ul>
+					{/if}
+				</section>
+			{/if}
 
 			<section class="yuzu-sheet-section">
 				<h2 class="yuzu-sheet-sec-title">
@@ -184,11 +180,19 @@ function formatPeriod(start?: string, end?: string) {
 					<span>{t("笔记里的方向")}</span>
 				</h2>
 				<div class="yuzu-tag-list">
-					<button type="button" class="yuzu-link-pill" onclick={onOpenSeries}>
+					<button
+						type="button"
+						class="yuzu-link-pill"
+						onclick={() => onOpenSeries("linux-memory-management")}
+					>
 						<TerminalIcon name="terminal" size={13} />
 						<span>{t("操作系统")}</span>
 					</button>
-					<button type="button" class="yuzu-link-pill" onclick={onOpenSeries}>
+					<button
+						type="button"
+						class="yuzu-link-pill"
+						onclick={() => onOpenSeries("riscv-hardware-languages")}
+					>
 						<TerminalIcon name="cpu" size={13} />
 						<span>{t("硬件与底层架构")}</span>
 					</button>
