@@ -14,7 +14,7 @@ const cache = join(root, ".astro", "interface-fonts");
 const require = createRequire(import.meta.url);
 const packages = ["noto-sans-sc", "noto-serif-sc"];
 const styleGroups = {
-	base: ["yuzusoft-tokens", "yuzusoft-reset", "yuzusoft-engine"],
+	base: ["yuzusoft-tokens", "yuzusoft-reset", "yuzusoft-engine", "responsive"],
 	articles: [],
 	series: [],
 	graph: [],

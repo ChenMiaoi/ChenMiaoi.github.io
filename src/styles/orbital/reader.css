@@ -935,3 +935,42 @@
 		font-size: 10.5px;
 	}
 }
+
+.orbital-site .vn-nvl-icon-btn.reader-tools-toggle { display: none; }
+@media (max-width: 900px) {
+	.orbital-site dialog.reading-dialog.yuzu-nvl-dialog {
+		width: 100%;
+		height: 100dvh;
+		padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+		border-radius: 0;
+		border: 0;
+	}
+	.orbital-site .yuzu-nvl-eyebrow, .orbital-site .yuzu-nvl-scenario-ribbon,
+	.orbital-site .yuzu-dock-dot, .orbital-site .yuzu-nvl-filigree { display: none; }
+	.orbital-site .vn-nvl-header { gap: 4px; padding: 6px 12px; }
+	.orbital-site .vn-nvl-heading { flex: 1 1 0; }
+	.orbital-site .vn-nvl-title { font-size: 16px; }
+	.orbital-site .vn-nvl-icon-btn.reader-tools-toggle { display: inline-flex; }
+	.orbital-site .vn-nvl-controls { flex: 0 0 100%; justify-content: center; gap: 6px; }
+	.orbital-site .tools-hidden .vn-nvl-controls { flex-basis: auto; }
+	.orbital-site .tools-hidden .vn-nvl-controls > :not(.reader-close),
+	.orbital-site .tools-hidden .yuzu-nvl-dock { display: none; }
+	.orbital-site .yuzu-nvl-body { grid-template-columns: minmax(0, 1fr); }
+	.orbital-site .reader-article { padding: 18px 18px 42px; overflow-wrap: anywhere; }
+	.orbital-site .yuzu-nvl-dock {
+		margin: 0;
+		width: 100%;
+		border-radius: 0;
+		padding: 3px;
+		gap: 2px;
+		justify-content: space-evenly;
+		overflow-x: auto;
+	}
+	.orbital-site .yuzu-nvl-dock button { padding: 0 4px; min-height: 40px; white-space: nowrap; }
+	.orbital-site .yuzu-nvl-dock button:nth-of-type(4),
+	.orbital-site .yuzu-nvl-dock button:nth-of-type(5),
+	.orbital-site .yuzu-nvl-dock button:last-child { display: none; }
+}
+@media (max-width: 430px) {
+	.orbital-site .vn-progress-ring { display: none; }
+}

@@ -35,6 +35,13 @@ const {
 
 const t = $derived(createTranslations(lang).t);
 
+const icons = {
+	code: "code",
+	articles: "article",
+	series: "series",
+	graph: "graph",
+	about: "about",
+};
 const navItems = $derived<Array<{ id: Section; en: string; label: string }>>([
 	{ id: "code", en: "EXTRA", label: t("特别事件") },
 	{ id: "articles", en: "LOAD", label: t("文章回想") },
@@ -68,11 +75,12 @@ const navItems = $derived<Array<{ id: Section; en: string; label: string }>>([
 		{#each navItems as item, idx}
 			<a
 				href={sectionHref(item.id)}
-				class="yuzu-hud-link"
+				class="yuzu-hud-link hud-section"
 				class:is-active={section === item.id}
 				aria-current={section === item.id ? "page" : undefined}
 				onclick={(e) => onNavigateSection(e, item.id)}
 			>
+				<TerminalIcon name={icons[item.id]} size={19} />
 				<span class="yuzu-hud-en" aria-hidden="true">{item.en}</span>
 				<span>{item.label}</span>
 			</a>
@@ -98,7 +106,7 @@ const navItems = $derived<Array<{ id: Section; en: string; label: string }>>([
 			<TerminalIcon name={motionEnabled ? "pause" : "play"} size={12} />
 			<span>{motionEnabled ? t("演出开启") : t("演出暂停")}</span>
 		</button>
-		<a href={rssHref} class="yuzu-hud-rss">
+		<a href={rssHref} class="yuzu-hud-rss" aria-label={t("追更订阅")}>
 			<TerminalIcon name="rss" size={12} />
 			<span>{t("追更订阅")}</span>
 		</a>

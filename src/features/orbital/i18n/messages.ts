@@ -1,5 +1,7 @@
 // Shared interface copy. Each message has English, Traditional Chinese and Japanese translations.
 export const messages = {
+	关闭事件笔记: ["Close event notes", "關閉事件筆記", "イベントノートを閉じる"],
+	阅读工具: ["Reading tools", "閱讀工具", "読書ツール"],
 	暂无正文说明: ["No description provided", "暫無正文說明", "説明はありません"],
 	评论数: ["Comments", "評論數", "コメント数"],
 	"正在加载委托…": ["Loading quests…", "正在載入委託…", "依頼を読み込み中…"],

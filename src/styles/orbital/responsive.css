@@ -1,0 +1,219 @@
+.hud-section > svg { display: none; }
+.path-option.yuzu-route-oval strong {
+	max-width: 100%;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+.yuzu-route-right { overflow-y: auto; justify-content: safe center; }
+.yuzu-route-card { flex-shrink: 0; }
+.yuzu-flow-canvas { touch-action: none; }
+.yuzu-char-left, .yuzu-char-sheet, .yuzu-cast-strip { min-width: 0; }
+.yuzu-sheet-scroll, .yuzu-route-card, .yuzu-adv-copy { overflow-wrap: anywhere; }
+.yuzu-title-emblem, .yuzu-logo-svg { max-width: 100%; }
+.yuzu-quest-list { scroll-padding-block: 6px; }
+
+@media (max-width: 1360px) {
+	.yuzu-hud-en, .yuzu-hud-brand span { display: none; }
+	.yuzu-hud-nav { gap: 7px; }
+	.yuzu-ribbon-brand { display: none; }
+	.yuzu-hud-link { white-space: normal; text-align: center; }
+}
+
+@media (max-width: 1180px) {
+	.yuzu-hud-right span, .yuzu-hud-dot, .yuzu-topbar-controls kbd { display: none; }
+	.yuzu-hud-motion, .yuzu-hud-rss { min-width: 40px; justify-content: center; }
+	.yuzu-topbar-controls .yuzu-ctrl-pill:not([aria-pressed]) span { display: none; }
+	.yuzu-ribbon-banner { min-width: 0; flex-shrink: 1; }
+	.yuzu-ribbon-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+}
+
+@media (max-width: 1024px), (max-aspect-ratio: 4/5), (max-height: 600px) {
+	:root, :root[data-theme] {
+		--yuzu-gutter: clamp(12px, 3.6vw, 28px);
+		--mobile-bar: calc(62px + env(safe-area-inset-bottom));
+	}
+	body.orbital-site { overflow: visible; height: auto; }
+	html:has(.orbital-site) { height: auto; scroll-padding-bottom: var(--mobile-bar); }
+	.yuzu-app-shell {
+		height: auto;
+		max-height: none;
+		min-height: 100dvh;
+		overflow: clip;
+		padding: env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left);
+	}
+	.yuzu-app-body {
+		flex: 1 0 auto;
+		overflow: visible;
+		padding-bottom: calc(var(--mobile-bar) + 20px);
+	}
+	.yuzu-bottom-hud {
+		position: fixed;
+		inset: auto 0 0;
+		height: var(--mobile-bar);
+		padding: 0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+	}
+	.yuzu-hud-brand, .yuzu-hud-right, .yuzu-hud-nav > :not(.hud-section) { display: none; }
+	.yuzu-hud-nav {
+		width: 100%;
+		display: grid;
+		grid-template-columns: repeat(5, minmax(0, 1fr));
+		gap: 0;
+		padding: 0;
+		overflow: visible;
+	}
+	.hud-section {
+		flex-direction: column;
+		justify-content: center;
+		gap: 4px;
+		font-size: clamp(10px, 2.9vw, 12px);
+		line-height: 1.1;
+		min-width: 0;
+		padding: 0 2px;
+		overflow-wrap: anywhere;
+	}
+	.hud-section > svg { display: block; flex-shrink: 0; }
+	.hud-section.is-active { background: var(--yuzu-pink-soft); }
+	.hud-section.is-active::after { top: 0; bottom: auto; }
+	.yuzu-ribbon-topbar { padding: 8px var(--yuzu-gutter) 4px 0; gap: 8px; }
+	.yuzu-ribbon-banner { max-width: 100%; }
+	.yuzu-topbar-controls { flex-shrink: 0; gap: 6px; }
+	.yuzu-ctrl-pill, .yuzu-title-dock .volume-button, .yuzu-topbar-controls .volume-button {
+		min-height: 40px;
+		min-width: 40px;
+		padding: 0 10px;
+		justify-content: center;
+	}
+	.yuzu-title-screen {
+		height: auto;
+		flex: 1 0 auto;
+		min-height: calc(100dvh - env(safe-area-inset-top));
+		padding: 20px var(--yuzu-gutter) max(12px, env(safe-area-inset-bottom));
+		gap: 20px;
+	}
+	.yuzu-title-center { margin-block: auto; }
+	.yuzu-title-footer { position: static; width: 100%; align-items: center; gap: 6px; }
+	.yuzu-menu-btn { min-height: 44px; height: auto; padding-block: 6px; }
+	.yuzu-title-menu { max-width: 100%; }
+	.yuzu-title-tagline { letter-spacing: .08em; padding-inline: 12px; }
+	.yuzu-character-view, .yuzu-load-view, .yuzu-routes-view, .source-dock, .mission-control,
+	.yuzu-flowchart-view, .yuzu-flow-shell, .yuzu-routes-stage, .yuzu-load-stage {
+		flex: none;
+		min-width: 0;
+		overflow: visible;
+	}
+	.yuzu-character-view, .yuzu-load-stage, .yuzu-routes-stage, .yuzu-quest-workspace {
+		grid-template-columns: minmax(0, 1fr);
+	}
+	.yuzu-load-heroine-col, .yuzu-route-heroine-col { display: none; }
+	.yuzu-char-left, .yuzu-char-sheet { height: auto; max-height: none; }
+	.yuzu-char-stage { flex: none; height: clamp(190px, 32svh, 350px); }
+	.yuzu-char-halo { width: min(76vw, 260px); height: auto; aspect-ratio: 1; }
+	.yuzu-char-quote-ribbon { text-align: center; }
+	.yuzu-char-sheet { margin-top: 12px; padding: 18px; }
+	.yuzu-sheet-scroll { max-height: none; overflow: visible; padding: 0; }
+	.yuzu-sheet-header { padding-right: 0; }
+	.yuzu-sheet-name-row { padding-right: 60px; }
+	.yuzu-sheet-chibi { width: 78px; height: 78px; right: 0; }
+	.yuzu-timeline-list li, .yuzu-aff-card, .yuzu-tag-list > * { min-width: 0; max-width: 100%; white-space: normal; }
+	.yuzu-cast-strip, .yuzu-route-pill-row, .yuzu-filmstrip, .yuzu-guild-grid {
+		scroll-snap-type: x proximity;
+		overscroll-behavior-x: contain;
+	}
+	.yuzu-cast-btn, .yuzu-chapter-card, .yuzu-guild-banner { scroll-snap-align: start; }
+	.yuzu-guild-banner { scroll-snap-align: center; }
+
+	.yuzu-guild-grid {
+		display: flex;
+		gap: 10px;
+		overflow-x: auto;
+		padding: 5px 2px 9px;
+	}
+	.yuzu-guild-banner { flex: 1 0 min(78vw, 270px); padding: 12px; min-height: 96px; gap: 4px; }
+	.yuzu-guild-main { gap: 6px; }
+	.yuzu-guild-copy strong { font-size: 17px; }
+	.yuzu-guild-icon { display: none; }
+	.yuzu-guild-info { padding-left: 9px; }
+	.yuzu-guild-top { display: none; }
+	.yuzu-guild-ribbon { top: 4px; left: -31px; font-size: 8px; }
+	.yuzu-guild-chibi { width: 54px; height: 64px; }
+	.yuzu-guild-cat { display: none; }
+	.yuzu-guild-counts { flex-wrap: wrap; gap: 4px; }
+	.yuzu-quest-workspace { flex: none; padding: 0; }
+	.yuzu-quest-log { padding: 14px; }
+	.yuzu-quest-list { max-height: none; padding: 0; }
+	.yuzu-quest-row { min-height: 64px; padding: 10px; gap: 6px; }
+	.yuzu-quest-row-title { white-space: normal; overflow-wrap: anywhere; }
+	.yuzu-quest-row-meta { flex-wrap: wrap; gap: 4px; }
+	.yuzu-quest-header .yuzu-seg-btn { height: 36px; }
+	.event-notes {
+		position: fixed;
+		inset: auto 0 0;
+		margin: 0 auto;
+		width: min(100%, 620px);
+		max-width: none;
+		max-height: 88dvh;
+		color: inherit;
+		padding: 0;
+		border: none;
+		border-radius: 24px 24px 0 0;
+		background: var(--yuzu-panel-strong);
+		overscroll-behavior: contain;
+	}
+	.event-notes::backdrop { background: rgb(22 20 48 / 42%); backdrop-filter: blur(5px); }
+	body:has(.event-notes[open]) { overflow: hidden; }
+	.event-notes .vn-config-close { position: absolute; top: 12px; right: 14px; z-index: 10; }
+	.event-notes .yuzu-briefing-card { padding: 22px 18px calc(18px + env(safe-area-inset-bottom)); }
+	.event-notes .yuzu-briefing-head { padding-right: 42px; }
+	.event-notes .yuzu-briefing-chibi { display: none; }
+	.event-notes .yuzu-briefing-foot a { max-width: 100%; white-space: normal; }
+	.yuzu-flow-canvas { height: clamp(260px, 48dvh, 560px); }
+	.yuzu-flow-tab { white-space: nowrap; }
+	.yuzu-bubble-actions { flex-wrap: wrap; }
+	.yuzu-adv-copy h2 { overflow-wrap: anywhere; }
+	.yuzu-flow-bubble { position: relative; inset: auto; margin-top: 12px; width: 100%; }
+	.yuzu-flow-zoom button { min-width: 38px; height: 38px; }
+	.yuzu-flow-zoom { bottom: 8px; left: 50%; transform: translateX(-50%); white-space: nowrap; }
+	.yuzu-flow-tabs, .yuzu-load-toolbar-inline .yuzu-seg-group, .yuzu-route-pill-row {
+		flex-wrap: nowrap;
+		overflow-x: auto;
+		max-width: 100%;
+	}
+	.yuzu-flow-tab, .yuzu-seg-btn { flex-shrink: 0; min-height: 36px; }
+	.yuzu-slot-grid { height: auto; max-height: none; grid-template-rows: none; grid-auto-rows: auto; }
+	.yuzu-slot-frame, .yuzu-adv-frame, .yuzu-route-card { min-width: 0; max-width: 100%; }
+	.yuzu-adv-anchor { margin-top: 20px; }
+	.yuzu-adv-actions, .yuzu-route-actions { flex-wrap: wrap; }
+	.yuzu-adv-speaker { max-width: calc(100% - 32px); left: 16px; }
+	.yuzu-route-right { overflow: visible; }
+	.path-option.yuzu-route-oval { flex: 1 0 min(68vw, 228px); }
+	.yuzu-route-card { padding: 18px; }
+	.yuzu-filmstrip { max-width: 100%; }
+}
+@media (max-width: 700px) {
+	.yuzu-ribbon-topbar { flex-wrap: wrap; padding-right: 0; }
+	.yuzu-ribbon-banner { height: 36px; }
+	.yuzu-topbar-controls { margin: auto; }
+	.yuzu-title-credit div, .yuzu-title-dock .yuzu-ctrl-pill:not(.music-toggle) span { display: none; }
+	.yuzu-title-credit { padding: 4px; }
+	.yuzu-slot-cg-wrap { width: 26%; }
+	.yuzu-slot-frame { padding: 10px; gap: 8px; }
+	.yuzu-slot-no { display: none; }
+	.yuzu-slot-grid { grid-template-columns: minmax(0, 1fr); }
+	.yuzu-adv-frame { padding: 22px 14px 14px; }
+	.yuzu-sheet-name-row h1 { font-size: 24px; }
+	.yuzu-quest-title { display: none; }
+	.yuzu-quest-header { justify-content: center; }
+	.yuzu-quest-header .yuzu-seg-group { justify-content: center; }
+	.yuzu-quest-header .yuzu-seg-btn { font-size: 11px; padding-inline: 5px; }
+}
+@media (max-height: 540px) and (min-width: 600px) {
+	.yuzu-title-center { max-width: 760px; flex-direction: row; }
+	.yuzu-title-menu { flex: 1; min-width: 0; }
+	.yuzu-title-emblem { width: 42%; }
+	.yuzu-menu-btn { min-height: 38px; }
+	.yuzu-title-screen { padding-top: 10px; gap: 10px; }
+	.yuzu-title-footer { justify-content: center; }
+	.yuzu-title-credit div { display: none; }
+	.yuzu-title-credit { padding: 3px; }
+	.yuzu-title-dock .yuzu-ctrl-pill:not(.music-toggle) span { display: none; }
+}

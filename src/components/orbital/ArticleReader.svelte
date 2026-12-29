@@ -26,6 +26,7 @@ const clearRibbonEn = "CHAPTER CLEAR";
 
 let notifyOnClose = true;
 let dialog: HTMLDialogElement;
+let toolsHidden = false;
 let readerScroll: HTMLDivElement;
 let readerPost: ArchivePost | null = null;
 let readerHtml = "";
@@ -170,6 +171,7 @@ export async function open(post: ArchivePost, heading?: string) {
 		dialog.showModal();
 		readerScroll?.focus({ preventScroll: true });
 	}
+	toolsHidden = false;
 	readerOpen = true;
 	document.body.classList.add("reader-open");
 	if (readerScroll) readerScroll.scrollTop = 0;
@@ -311,7 +313,11 @@ function jumpToStart() {
 
 function toggleIndexPanel() {
 	if (typeof window !== "undefined" && window.innerWidth <= 900) {
-		if (mobileContents) mobileContents.open = !mobileContents.open;
+		if (mobileContents) {
+			mobileContents.open = !mobileContents.open;
+			if (mobileContents.open)
+				mobileContents.scrollIntoView({ block: "start" });
+		}
 		return;
 	}
 	tocHidden = !tocHidden;
@@ -424,6 +430,7 @@ onDestroy(() => {
 <dialog
 	bind:this={dialog}
 	class="reading-dialog yuzu-nvl-dialog"
+	class:tools-hidden={toolsHidden}
 	class:motion-paused={reducedMotion}
 	class:is-toc-hidden={tocHidden}
 	style={`--reader-font-size:${fontSize}px;`}
@@ -494,6 +501,9 @@ onDestroy(() => {
 				<strong class="vn-nvl-title">{readerPost.title}</strong>
 			</div>
 
+			<button type="button" class="reader-tools-toggle vn-nvl-icon-btn" aria-label={t("阅读工具")} aria-expanded={!toolsHidden} onclick={() => (toolsHidden = !toolsHidden)}>
+				<TerminalIcon name="settings" size={17} />
+			</button>
 			<div class="vn-nvl-controls">
 				<MusicToggle reader />
 				<span

@@ -1,4 +1,5 @@
 <script lang="ts">
+import { MediaQuery } from "svelte/reactivity";
 import type { Locale } from "../../constants/locales";
 import type { ContributionProject } from "../../types/config";
 import type {
@@ -36,6 +37,23 @@ const {
 const t = $derived(createTranslations(lang).t);
 
 let kindFilter = $state<"all" | "pr" | "issue" | "commit">("all");
+const compact = new MediaQuery(
+	"(max-width: 1024px), (max-aspect-ratio: 4/5), (max-height: 600px)",
+);
+function revealProject(element: HTMLButtonElement, selected: boolean) {
+	const strip = element.parentElement;
+	if (!selected || !strip) return;
+	const observer = new ResizeObserver(() => {
+		const card = element.getBoundingClientRect();
+		const bounds = strip.getBoundingClientRect();
+		strip.scrollLeft +=
+			card.left - bounds.left + (card.width - bounds.width) / 2;
+	});
+	observer.observe(strip);
+	return { destroy: () => observer.disconnect() };
+}
+
+let notes: HTMLDialogElement | undefined = $state();
 let selectedRecordKey = $state("");
 
 type UnifiedRecord = {
@@ -211,6 +229,7 @@ function projectStats(project: ContributionProject) {
 					type="button"
 					role="tab"
 					class="yuzu-guild-banner"
+					use:revealProject={isSelected}
 					class:is-selected={isSelected}
 					data-topic={topic}
 					aria-selected={isSelected}
@@ -321,7 +340,11 @@ function projectStats(project: ContributionProject) {
 							role="listitem"
 							class="yuzu-quest-row"
 							class:is-selected={isSelected}
-							onclick={() => (selectedRecordKey = item.key)}
+							aria-haspopup={compact.current ? "dialog" : undefined}
+							onclick={() => {
+								selectedRecordKey = item.key;
+								notes?.showModal();
+							}}
 						>
 							<div class="yuzu-quest-row-main">
 								<span class="yuzu-quest-row-title">{item.title}</span>
@@ -356,90 +379,103 @@ function projectStats(project: ContributionProject) {
 				</div>
 			</YuzuFiligreeFrame>
 
-			<YuzuFiligreeFrame variant="card" class="yuzu-briefing-card">
-				<img
-					class="yuzu-briefing-chibi yuzu-live-chibi"
-					src={HEROINE_CAST.kurumi.chibi}
-					alt=""
-					width="104"
-					height="104"
-					decoding="async"
-				/>
-
-				{#if activeRecord}
-					<div class="yuzu-briefing-head">
-						<span class="yuzu-briefing-kicker" aria-hidden="true">{"EVENT // "}</span>
-						<span class="yuzu-briefing-kicker">{t("事件笔记")}</span>
-						<h2>{activeRecord.title}</h2>
-					</div>
-
-					<div class="yuzu-briefing-body">
-						<dl class="yuzu-briefing-grid">
-							<div>
-								<dt>{t("所属项目")}</dt>
-								<dd>{activeRecord.projectName}</dd>
-							</div>
-							<div>
-								<dt>{t("编号")}</dt>
-								<dd>{activeRecord.refLabel}</dd>
-							</div>
-							<div>
-								<dt>{t("当前状态")}</dt>
-								<dd>{activeRecord.stateLabel}</dd>
-							</div>
-							<div>
-								<dt>{t("更新日期")}</dt>
-								<dd>{activeRecord.dateLabel || "—"}</dd>
-							</div>
-							{#if activeRecord.kind !== "commit"}
-								<div><dt>{t("评论数")}</dt><dd>{activeRecord.comments ?? "—"}</dd></div>
-								{#if activeRecord.relations}
-									<div><dt>{t("参与方式")}</dt><dd>{activeRecord.relations}</dd></div>
-								{/if}
-								{#if activeRecord.kind === "pr"}
-									<div><dt>{t("代码评审")}</dt><dd>{activeRecord.review ?? t("评审暂不可用")}</dd></div>
-								{/if}
-							{/if}
-						</dl>
-
-						<p class="yuzu-briefing-summary">
-							{activeRecord.summary}
-						</p>
-						{#if activeRecord.trailers}
-							<p class="yuzu-briefing-summary yuzu-trailers">{activeRecord.trailers}</p>
-						{/if}
-					</div>
-
-					<div class="yuzu-briefing-foot">
-						<a
-							href={activeRecord.url}
-							target="_blank"
-							rel="noreferrer"
-							class="yuzu-btn-pink"
-						>
-							<span>{t("查看这条记录")}</span>
-							<TerminalIcon name="arrow-up-right" size={14} />
-						</a>
-						{#if activeProject?.repository}
-							<a
-								href={activeProject.repository}
-								target="_blank"
-								rel="noreferrer"
-								class="yuzu-btn-cream"
-							>
-								<span>{repoSlug(activeProject.repository)}</span>
-								<TerminalIcon name="arrow-up-right" size={13} />
-							</a>
-						{/if}
-					</div>
-				{:else}
-					<div class="yuzu-briefing-head">
-						<span class="yuzu-briefing-kicker" aria-hidden="true">{"EVENT"}</span>
-						<h2>{activeProject?.name ?? t("特别事件")}</h2>
-					</div>
-					<p class="yuzu-briefing-summary">{HEROINE_CAST.kurumi.quote}</p>
-				{/if}
-			</YuzuFiligreeFrame>
+			{#if compact.current}
+				<dialog bind:this={notes} class="event-notes" aria-label={t("事件笔记")}>
+					<button type="button" class="vn-config-close" aria-label={t("关闭事件笔记")} onclick={() => notes?.close()}>
+						<TerminalIcon name="close" size={18} />
+					</button>
+					{@render briefing()}
+				</dialog>
+			{:else}
+				{@render briefing()}
+			{/if}
 		</div>
 	</section>
 </div>
+
+{#snippet briefing()}
+	<YuzuFiligreeFrame variant="card" class="yuzu-briefing-card">
+		<img
+			class="yuzu-briefing-chibi yuzu-live-chibi"
+			src={HEROINE_CAST.kurumi.chibi}
+			alt=""
+			width="104"
+			height="104"
+			decoding="async"
+		/>
+
+		{#if activeRecord}
+			<div class="yuzu-briefing-head">
+				<span class="yuzu-briefing-kicker" aria-hidden="true">{"EVENT // "}</span>
+				<span class="yuzu-briefing-kicker">{t("事件笔记")}</span>
+				<h2>{activeRecord.title}</h2>
+			</div>
+
+			<div class="yuzu-briefing-body">
+				<dl class="yuzu-briefing-grid">
+					<div>
+						<dt>{t("所属项目")}</dt>
+						<dd>{activeRecord.projectName}</dd>
+					</div>
+					<div>
+						<dt>{t("编号")}</dt>
+						<dd>{activeRecord.refLabel}</dd>
+					</div>
+					<div>
+						<dt>{t("当前状态")}</dt>
+						<dd>{activeRecord.stateLabel}</dd>
+					</div>
+					<div>
+						<dt>{t("更新日期")}</dt>
+						<dd>{activeRecord.dateLabel || "—"}</dd>
+					</div>
+					{#if activeRecord.kind !== "commit"}
+						<div><dt>{t("评论数")}</dt><dd>{activeRecord.comments ?? "—"}</dd></div>
+						{#if activeRecord.relations}
+							<div><dt>{t("参与方式")}</dt><dd>{activeRecord.relations}</dd></div>
+						{/if}
+						{#if activeRecord.kind === "pr"}
+							<div><dt>{t("代码评审")}</dt><dd>{activeRecord.review ?? t("评审暂不可用")}</dd></div>
+						{/if}
+					{/if}
+				</dl>
+
+				<p class="yuzu-briefing-summary">
+					{activeRecord.summary}
+				</p>
+				{#if activeRecord.trailers}
+					<p class="yuzu-briefing-summary yuzu-trailers">{activeRecord.trailers}</p>
+				{/if}
+			</div>
+
+			<div class="yuzu-briefing-foot">
+				<a
+					href={activeRecord.url}
+					target="_blank"
+					rel="noreferrer"
+					class="yuzu-btn-pink"
+				>
+					<span>{t("查看这条记录")}</span>
+					<TerminalIcon name="arrow-up-right" size={14} />
+				</a>
+				{#if activeProject?.repository}
+					<a
+						href={activeProject.repository}
+						target="_blank"
+						rel="noreferrer"
+						class="yuzu-btn-cream"
+					>
+						<span>{repoSlug(activeProject.repository)}</span>
+						<TerminalIcon name="arrow-up-right" size={13} />
+					</a>
+				{/if}
+			</div>
+		{:else}
+			<div class="yuzu-briefing-head">
+				<span class="yuzu-briefing-kicker" aria-hidden="true">{"EVENT"}</span>
+				<h2>{activeProject?.name ?? t("特别事件")}</h2>
+			</div>
+			<p class="yuzu-briefing-summary">{HEROINE_CAST.kurumi.quote}</p>
+		{/if}
+	</YuzuFiligreeFrame>
+{/snippet}

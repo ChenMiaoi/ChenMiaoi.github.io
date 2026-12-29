@@ -282,6 +282,7 @@ function navigateToSection(
 	target: Section,
 	options?: { series?: string; project?: string },
 ) {
+	window.scrollTo(0, 0);
 	welcome = false;
 	section = target;
 	if (options?.series) {
@@ -308,6 +309,7 @@ function returnToTitle(event?: MouseEvent) {
 			return;
 		event.preventDefault();
 	}
+	window.scrollTo(0, 0);
 	welcome = true;
 	pushUrl(`${localePrefix}${welcomePath}`);
 }

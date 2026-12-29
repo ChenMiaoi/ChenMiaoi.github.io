@@ -470,24 +470,50 @@ let scale = $state(1);
 let panX = $state(24);
 let panY = $state(24);
 let dragging = $state(false);
-let dragOrigin = { x: 0, y: 0, panX: 0, panY: 0 };
+const pointers = new Map<number, { x: number; y: number }>();
+
+function zoomTo(
+	next: number,
+	x = (viewportEl?.clientWidth ?? 0) / 2,
+	y = (viewportEl?.clientHeight ?? 0) / 2,
+) {
+	const clamped = Math.max(0.2, Math.min(1.8, next));
+	panX = x - ((x - panX) * clamped) / scale;
+	panY = y - ((y - panY) * clamped) / scale;
+	scale = clamped;
+}
+
+function focusNode() {
+	if (!viewportEl || !selectedNode) return;
+	scale = Math.max(0.94, scale);
+	panX =
+		viewportEl.clientWidth / 2 - (selectedNode.x + selectedNode.w / 2) * scale;
+	panY =
+		(viewportEl.clientHeight - 54) / 2 -
+		(selectedNode.y + selectedNode.h / 2) * scale;
+}
 
 function fitToView() {
-	if (!viewportEl) return;
-	const rect = viewportEl.getBoundingClientRect();
-	if (!rect.width || !rect.height) return;
-	const reservedRight = rect.width > 980 ? 330 : 24;
-	const availW = Math.max(320, rect.width - reservedRight);
-	const availH = Math.max(240, rect.height - 28);
-	const fitScale = Math.min(1.06, availW / flow.width, availH / flow.height);
-	scale = Math.max(0.45, Math.min(1.15, Number(fitScale.toFixed(2))));
-	panX = Math.max(18, Math.round((availW - flow.width * scale) / 2));
-	panY = Math.max(16, Math.round((rect.height - flow.height * scale) / 2));
+	if (!viewportEl || !flow.nodes.length) return;
+	const { clientWidth: width, clientHeight: height } = viewportEl;
+	const left = Math.min(...flow.nodes.map((n) => n.x));
+	const top = Math.min(...flow.nodes.map((n) => n.y));
+	const w = Math.max(...flow.nodes.map((n) => n.x + n.w)) - left;
+	const h = Math.max(...flow.nodes.map((n) => n.y + n.h)) - top;
+	const space = width - (width > 980 ? 340 : 0);
+	scale = Math.max(0.2, Math.min(1.06, (space - 48) / w, (height - 104) / h));
+	panX = (space - w * scale) / 2 - left * scale;
+	panY = (height - 44 - h * scale) / 2 - top * scale;
+}
+
+function initialView() {
+	fitToView();
+	if (viewportEl && viewportEl.clientWidth <= 980 && scale < 0.85) focusNode();
 }
 
 onMount(() => {
-	fitToView();
-	const ro = new ResizeObserver(() => fitToView());
+	initialView();
+	const ro = new ResizeObserver(initialView);
 	if (viewportEl) ro.observe(viewportEl);
 	return () => ro.disconnect();
 });
@@ -496,30 +522,65 @@ $effect(() => {
 	const _w = flow.width;
 	const _h = flow.height;
 	const _r = activeRoute;
-	requestAnimationFrame(() => fitToView());
+	const frame = requestAnimationFrame(initialView);
+	return () => cancelAnimationFrame(frame);
 });
 
 function handleWheel(event: WheelEvent) {
+	if (!viewportEl) return;
 	event.preventDefault();
-	const delta = event.deltaY < 0 ? 0.1 : -0.1;
-	scale = Math.max(0.45, Math.min(1.6, Number((scale + delta).toFixed(2))));
+	const rect = viewportEl.getBoundingClientRect();
+	zoomTo(
+		scale + (event.deltaY < 0 ? 0.1 : -0.1),
+		event.clientX - rect.left,
+		event.clientY - rect.top,
+	);
 }
 
 function startDrag(event: PointerEvent) {
-	if ((event.target as HTMLElement)?.closest("button")) return;
-	dragging = true;
-	dragOrigin = { x: event.clientX, y: event.clientY, panX, panY };
-	(event.currentTarget as HTMLElement).setPointerCapture(event.pointerId);
+	if (
+		!viewportEl ||
+		event.button !== 0 ||
+		(event.target as Element).closest(".yuzu-flow-zoom")
+	)
+		return;
+	pointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
+	const target = (event.target as Element).closest("button") ?? viewportEl;
+	target.setPointerCapture(event.pointerId);
 }
 
 function onDrag(event: PointerEvent) {
-	if (!dragging) return;
-	panX = dragOrigin.panX + (event.clientX - dragOrigin.x);
-	panY = dragOrigin.panY + (event.clientY - dragOrigin.y);
+	const old = pointers.get(event.pointerId);
+	if (!old || !viewportEl) return;
+	const x = event.clientX;
+	const y = event.clientY;
+	if (!dragging && Math.hypot(x - old.x, y - old.y) < 5) return;
+	dragging = true;
+	viewportEl.setPointerCapture(event.pointerId);
+	const other = [...pointers.values()].find((point) => point !== old);
+	if (other) {
+		const rect = viewportEl.getBoundingClientRect();
+		const distance = Math.max(1, Math.hypot(old.x - other.x, old.y - other.y));
+		zoomTo(
+			(scale * Math.hypot(x - other.x, y - other.y)) / distance,
+			other.x - rect.left,
+			other.y - rect.top,
+		);
+	} else {
+		panX += x - old.x;
+		panY += y - old.y;
+	}
+	pointers.set(event.pointerId, { x, y });
 }
 
-function endDrag() {
-	dragging = false;
+function endDrag(event: PointerEvent) {
+	pointers.delete(event.pointerId);
+	if (!pointers.size) dragging = false;
+}
+
+function selectNode(id: string) {
+	selectedId = id;
+	if (viewportEl && viewportEl.clientWidth <= 980) focusNode();
 }
 </script>
 
@@ -566,6 +627,7 @@ function endDrag() {
 			onpointermove={onDrag}
 			onpointerup={endDrag}
 			onpointercancel={endDrag}
+			onlostpointercapture={(event) => { if (!viewportEl?.hasPointerCapture(event.pointerId)) endDrag(event); }}
 		>
 			<div
 				class="yuzu-flow-stage"
@@ -607,7 +669,7 @@ function endDrag() {
 								activeRoute = node.routeSlug;
 								selectedId = "";
 							} else {
-								selectedId = node.id;
+								selectNode(node.id);
 							}
 						}}
 						aria-label={node.post
@@ -637,7 +699,7 @@ function endDrag() {
 			<div class="yuzu-flow-zoom" role="group" aria-label={t("分支星图")}>
 				<button
 					type="button"
-					onclick={() => (scale = Math.max(0.45, Number((scale - 0.12).toFixed(2))))}
+					onclick={() => zoomTo(scale - 0.12)}
 					aria-label={"-"}
 				>
 					{"−"}
@@ -645,7 +707,7 @@ function endDrag() {
 				<span>{`${Math.round(scale * 100)}%`}</span>
 				<button
 					type="button"
-					onclick={() => (scale = Math.min(1.6, Number((scale + 0.12).toFixed(2))))}
+					onclick={() => zoomTo(scale + 0.12)}
 					aria-label={"+"}
 				>
 					{"+"}
@@ -691,7 +753,7 @@ function endDrag() {
 								disabled={currentPostIdx <= 0}
 								onclick={() => {
 									const prev = postNodes[currentPostIdx - 1];
-									if (prev) selectedId = prev.id;
+									if (prev) selectNode(prev.id);
 								}}
 							>
 								<TerminalIcon name="chevron-left" size={13} />
@@ -704,7 +766,7 @@ function endDrag() {
 								}
 								onclick={() => {
 									const next = postNodes[currentPostIdx + 1];
-									if (next) selectedId = next.id;
+									if (next) selectNode(next.id);
 								}}
 							>
 								<span>{t("下一章")}</span>
