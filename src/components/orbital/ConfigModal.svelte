@@ -78,7 +78,7 @@ onDestroy(() => dialog?.close());
 
   <div class="vn-config-body">
     <section class="vn-config-group">
-      <h3>{t("快速检索")}</h3>
+      <h3>{t("剧情检索")}</h3>
       <form class="vn-config-search" role="search" onsubmit={submitSearch}>
         <TerminalIcon name="search" size={16} />
         <input
@@ -86,8 +86,8 @@ onDestroy(() => dialog?.close());
           value={query}
           oninput={(event) => onSearch(event.currentTarget.value)}
           type="search"
-          aria-label={t("搜索文章")}
-          placeholder={t("搜索文章")}
+          aria-label={t("剧情检索")}
+          placeholder={t("检索章节标题、标签或路线…")}
           autocomplete="off"
         />
         <kbd>Ctrl K</kbd>
@@ -95,7 +95,7 @@ onDestroy(() => dialog?.close());
     </section>
 
     <section class="vn-config-group">
-      <h3>{t("画面主题")}</h3>
+      <h3>{t("场景时段")}</h3>
       <div class="vn-theme-grid">
         <button
           type="button"
@@ -107,7 +107,7 @@ onDestroy(() => dialog?.close());
           <span class="vn-theme-swatch vn-swatch-astral" aria-hidden="true">
             <TerminalIcon name="moon" size={16} />
           </span>
-          <strong>{t("星穹夜航")}</strong>
+          <strong>{t("星夜物语")}</strong>
         </button>
         <button
           type="button"
@@ -119,7 +119,7 @@ onDestroy(() => dialog?.close());
           <span class="vn-theme-swatch vn-swatch-daylight" aria-hidden="true">
             <TerminalIcon name="sun" size={16} />
           </span>
-          <strong>{t("苍穹白昼")}</strong>
+          <strong>{t("晴空白昼")}</strong>
         </button>
       </div>
     </section>
@@ -133,18 +133,18 @@ onDestroy(() => dialog?.close());
 
     <section class="vn-config-group vn-config-row">
       <div>
-        <h3>{t("动态氛围")}</h3>
+        <h3>{t("演出特效")}</h3>
       </div>
       <button
         type="button"
         class="vn-config-pill"
-        aria-label={systemReducedMotion ? t("系统已减少动态效果") : reducedMotion ? t("开启页面动效") : t("暂停页面动效")}
+        aria-label={systemReducedMotion ? t("系统已减少动态效果") : reducedMotion ? t("恢复演出特效") : t("暂停演出特效")}
         aria-pressed={!reducedMotion}
         disabled={systemReducedMotion}
         onclick={toggleMotion}
       >
         <TerminalIcon name={reducedMotion ? "play" : "pause"} size={13} />
-        <span>{reducedMotion ? t("动效暂停") : t("动效开启")}</span>
+        <span>{reducedMotion ? t("演出暂停") : t("演出开启")}</span>
       </button>
     </section>
   </div>
@@ -155,7 +155,7 @@ onDestroy(() => dialog?.close());
       <span>GitHub</span>
     </a>
     <a class="vn-config-link" href={localePrefix === "/en" ? "/en/rss.xml" : "/rss.xml"}>
-      <span>{t("订阅更新")}</span>
+      <span>{t("追更订阅")}</span>
     </a>
   </footer>
 </dialog>

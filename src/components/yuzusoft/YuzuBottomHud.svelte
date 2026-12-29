@@ -36,10 +36,10 @@ const {
 const t = $derived(createTranslations(lang).t);
 
 const navItems = $derived<Array<{ id: Section; en: string; label: string }>>([
-	{ id: "code", en: "EXTRA", label: t("开源任务") },
+	{ id: "code", en: "EXTRA", label: t("开源委托") },
 	{ id: "articles", en: "LOAD", label: t("文章回想") },
 	{ id: "series", en: "ROUTES", label: t("剧情路线") },
-	{ id: "graph", en: "FLOWCHART", label: t("知识星图") },
+	{ id: "graph", en: "FLOWCHART", label: t("分支星图") },
 	{ id: "about", en: "PROFILE", label: t("角色档案") },
 ]);
 </script>
@@ -93,14 +93,14 @@ const navItems = $derived<Array<{ id: Section; en: string; label: string }>>([
 			class="yuzu-hud-motion"
 			onclick={onToggleMotion}
 			aria-pressed={motionEnabled}
-			aria-label={motionEnabled ? t("暂停页面动效") : t("恢复页面动效")}
+			aria-label={motionEnabled ? t("暂停演出特效") : t("恢复演出特效")}
 		>
 			<TerminalIcon name={motionEnabled ? "pause" : "play"} size={12} />
-			<span>{motionEnabled ? t("动效开启") : t("动效已暂停")}</span>
+			<span>{motionEnabled ? t("演出开启") : t("演出暂停")}</span>
 		</button>
 		<a href={rssHref} class="yuzu-hud-rss">
 			<TerminalIcon name="rss" size={12} />
-			<span>{t("订阅更新")}</span>
+			<span>{t("追更订阅")}</span>
 		</a>
 	</div>
 </footer>

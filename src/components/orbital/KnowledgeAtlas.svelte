@@ -634,7 +634,7 @@ function endDrag() {
 				{/each}
 			</div>
 
-			<div class="yuzu-flow-zoom" role="group" aria-label={t("知识星图")}>
+			<div class="yuzu-flow-zoom" role="group" aria-label={t("分支星图")}>
 				<button
 					type="button"
 					onclick={() => (scale = Math.max(0.45, Number((scale - 0.12).toFixed(2))))}
@@ -650,7 +650,7 @@ function endDrag() {
 				>
 					{"+"}
 				</button>
-				<button type="button" onclick={fitToView}>{t("适应画布")}</button>
+				<button type="button" onclick={fitToView}>{t("全景视角")}</button>
 			</div>
 		</div>
 
@@ -667,10 +667,10 @@ function endDrag() {
 					<div class="yuzu-bubble-meta">
 						<span class="yuzu-bubble-pill">
 							{selectedNode.kind === "post"
-								? t("文章节点")
+								? t("章节节点")
 								: selectedNode.kind === "root"
-									? t("主线起点")
-									: t("剧情分支")}
+									? t("物语起点")
+									: t("路线分支")}
 						</span>
 						{#if selectedNode.post}
 							<span class="yuzu-bubble-date">{selectedNode.post.date}</span>
@@ -681,7 +681,7 @@ function endDrag() {
 						{selectedNode.post?.description ||
 							selectedNode.post?.excerpt ||
 							selectedNode.seriesEntry?.description ||
-							t("点击任意路线或章节节点即可高亮前置路径并预览内容。")}
+							t("点击任意路线或章节节点，即可点亮前置剧情线并预览简介。")}
 					</p>
 
 					{#if selectedNode.kind === "post" && postNodes.length > 1}
@@ -720,7 +720,7 @@ function endDrag() {
 								class="yuzu-btn-pink"
 								onclick={() => selectedNode.post && onOpenPost(selectedNode.post)}
 							>
-								<span>{t("进入阅读")}</span>
+								<span>{t("开始阅读")}</span>
 								<TerminalIcon name="play" size={13} />
 							</button>
 						{:else if selectedNode.routeSlug && !activeRoute}
@@ -732,7 +732,7 @@ function endDrag() {
 									selectedId = "";
 								}}
 							>
-								<span>{t("展开路线")}</span>
+								<span>{t("进入路线")}</span>
 								<TerminalIcon name="chevron-right" size={13} />
 							</button>
 						{/if}
@@ -743,7 +743,7 @@ function endDrag() {
 								class="yuzu-btn-cream"
 								onclick={() => onOpenSeries(selectedNode.routeSlug)}
 							>
-								<span>{t("查看剧情路线")}</span>
+								<span>{t("查看路线详情")}</span>
 								<TerminalIcon name="chevron-right" size={13} />
 							</button>
 						{/if}

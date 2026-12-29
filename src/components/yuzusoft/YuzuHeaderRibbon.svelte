@@ -61,7 +61,7 @@ const t = $derived(createTranslations(lang).t);
 			class="yuzu-ctrl-pill"
 			onclick={onOpenSearch}
 			aria-expanded={searchOpen}
-			aria-label={t("搜索文章")}
+			aria-label={t("剧情检索")}
 		>
 			<TerminalIcon name="search" size={14} />
 			<kbd>Ctrl K</kbd>
@@ -70,14 +70,14 @@ const t = $derived(createTranslations(lang).t);
 			type="button"
 			class="yuzu-ctrl-pill yuzu-ctrl-theme"
 			onclick={onToggleTheme}
-			aria-label={theme === "astral" ? t("切换到白昼主题") : t("切换到星穹主题")}
+			aria-label={theme === "astral" ? t("切换到晴空主题") : t("切换到星夜主题")}
 		>
 			{#if theme === "astral"}
 				<TerminalIcon name="moon" size={14} />
-				<span>{t("星穹")}</span>
+				<span>{t("星夜")}</span>
 			{:else}
 				<TerminalIcon name="sun" size={14} />
-				<span>{t("白昼")}</span>
+				<span>{t("晴空")}</span>
 			{/if}
 		</button>
 		<button

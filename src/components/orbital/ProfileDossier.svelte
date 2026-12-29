@@ -89,7 +89,7 @@ function formatPeriod(start?: string, end?: string) {
 		</div>
 
 		<button type="button" class="yuzu-btn-pink" onclick={onReadArticles}>
-			<span>{t("阅读我的文章")}</span>
+			<span>{t("翻开故事回想")}</span>
 			<TerminalIcon name="arrow-up-right" size={14} />
 		</button>
 	</div>
@@ -177,7 +177,7 @@ function formatPeriod(start?: string, end?: string) {
 				<h2 class="yuzu-sheet-sec-title">
 					<span aria-hidden="true">★</span>
 					<span aria-hidden="true">{"ROUTES & LINKS"}</span>
-					<span>{t("笔记里的方向")}</span>
+					<span>{t("主线方向与传送门")}</span>
 				</h2>
 				<div class="yuzu-tag-list">
 					<button
@@ -198,7 +198,7 @@ function formatPeriod(start?: string, end?: string) {
 					</button>
 					<button type="button" class="yuzu-link-pill" onclick={onOpenContributions}>
 						<TerminalIcon name="code" size={13} />
-						<span>{t("开源实践")}</span>
+						<span>{t("开源委托")}</span>
 					</button>
 				</div>
 

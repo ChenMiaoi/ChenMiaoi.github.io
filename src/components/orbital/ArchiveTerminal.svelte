@@ -129,7 +129,7 @@ const sectionBanner = $derived.by(() => {
 		case "series":
 			return { code: "STORY ROUTES", title: t("剧情路线") };
 		case "graph":
-			return { code: "FLOWCHART", title: t("知识星图") };
+			return { code: "FLOWCHART", title: t("分支星图") };
 		case "code":
 			return { code: "EXTRA QUESTS", title: t("开源委托") };
 		case "about":
@@ -422,7 +422,7 @@ onMount(() => {
 		<main id="yuzu-main" class="yuzu-app-body" style="align-items:center; justify-content:center;">
 			<YuzuFiligreeFrame variant="card" class="yuzu-adv-frame" style="max-width:520px; text-align:center;">
 				<h1>{"404"}</h1>
-				<p>{t("页面未找到")}</p>
+				<p>{t("迷失在未知的剧情分支中")}</p>
 				<button type="button" class="yuzu-btn-pink" onclick={() => returnToTitle()}>
 					{t("返回标题")}
 				</button>
@@ -558,8 +558,8 @@ onMount(() => {
 					bind:this={searchInputEl}
 					type="search"
 					bind:value={query}
-					placeholder={t("搜索文章标题、标签或系列…")}
-					aria-label={t("搜索文章")}
+					placeholder={t("检索章节标题、标签或路线…")}
+					aria-label={t("剧情检索")}
 				/>
 				<button
 					type="button"
@@ -584,7 +584,7 @@ onMount(() => {
 						<time>{post.date}</time>
 					</button>
 				{:else}
-					<p class="yuzu-briefing-summary">{t("当前筛选下没有匹配的文章。")}</p>
+					<p class="yuzu-briefing-summary">{t("当前还没有收录任何存档章节，静候新物语启幕。")}</p>
 				{/each}
 			</div>
 		</YuzuFiligreeFrame>

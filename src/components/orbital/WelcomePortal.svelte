@@ -124,7 +124,7 @@ function handleContinue() {
 			</svg>
 
 			<p class="yuzu-title-tagline">
-				{t("原天地之美，")}{t("而达万物之理。")}
+				{t("翻开这一页，让代码与星光交织成物语。")}
 			</p>
 		</div>
 
@@ -139,7 +139,7 @@ function handleContinue() {
 					<span class="yuzu-menu-label">
 						<span class="yuzu-menu-en" aria-hidden="true">{"CONTINUE"}</span>
 						<span aria-hidden="true">·</span>
-						<span class="yuzu-menu-zh">{t("继续上次阅读")}</span>
+						<span class="yuzu-menu-zh">{t("读取上次进度")}</span>
 					</span>
 					<span class="yuzu-menu-spark" aria-hidden="true">✦</span>
 				</button>
@@ -158,7 +158,7 @@ function handleContinue() {
 				<span class="yuzu-menu-label">
 					<span class="yuzu-menu-en" aria-hidden="true">{"START"}</span>
 					<span aria-hidden="true">·</span>
-					<span class="yuzu-menu-zh">{t("开始探索")}</span>
+					<span class="yuzu-menu-zh">{t("开始物语")}</span>
 				</span>
 				<span class="yuzu-menu-spark" aria-hidden="true">✦</span>
 			</a>
@@ -186,7 +186,7 @@ function handleContinue() {
 				<span class="yuzu-menu-label">
 					<span class="yuzu-menu-en" aria-hidden="true">{"FLOWCHART"}</span>
 					<span aria-hidden="true">·</span>
-					<span class="yuzu-menu-zh">{t("知识星图")}</span>
+					<span class="yuzu-menu-zh">{t("分支星图")}</span>
 				</span>
 				<span class="yuzu-menu-spark" aria-hidden="true">✦</span>
 			</a>
@@ -251,14 +251,14 @@ function handleContinue() {
 				type="button"
 				class="yuzu-ctrl-pill"
 				onclick={onToggleTheme}
-				aria-label={theme === "astral" ? t("切换到白昼主题") : t("切换到星穹主题")}
+				aria-label={theme === "astral" ? t("切换到晴空主题") : t("切换到星夜主题")}
 			>
 				{#if theme === "astral"}
 					<TerminalIcon name="moon" size={14} />
-					<span>{t("星穹")}</span>
+					<span>{t("星夜")}</span>
 				{:else}
 					<TerminalIcon name="sun" size={14} />
-					<span>{t("白昼")}</span>
+					<span>{t("晴空")}</span>
 				{/if}
 			</button>
 			<button
@@ -266,10 +266,10 @@ function handleContinue() {
 				class="yuzu-ctrl-pill"
 				onclick={onToggleMotion}
 				aria-pressed={motionEnabled}
-				aria-label={motionEnabled ? t("暂停页面动效") : t("恢复页面动效")}
+				aria-label={motionEnabled ? t("暂停演出特效") : t("恢复演出特效")}
 			>
 				<TerminalIcon name={motionEnabled ? "pause" : "play"} size={13} />
-				<span>{motionEnabled ? t("动效开启") : t("动效已暂停")}</span>
+				<span>{motionEnabled ? t("演出开启") : t("演出暂停")}</span>
 			</button>
 		</div>
 	</div>

@@ -115,7 +115,7 @@ function seriesSubtitle(title: string) {
 </script>
 
 <div class="yuzu-routes-view">
-	<div class="yuzu-route-pill-row" role="group" aria-label={t("探索路径")}>
+	<div class="yuzu-route-pill-row" role="group" aria-label={t("剧情路线")}>
 		{#each visibleRoots as entry, idx (entry.slug)}
 			{@const isSelected = activeRoot?.slug === entry.slug}
 			{@const allSlugs = collectPostSlugs(entry.slug)}
@@ -147,7 +147,7 @@ function seriesSubtitle(title: string) {
 				aria-pressed={showEmpty}
 				onclick={() => (showEmpty = !showEmpty)}
 			>
-				{t("未收录")}
+				{t("待开启路线")}
 			</button>
 		{/if}
 	</div>
@@ -241,7 +241,7 @@ function seriesSubtitle(title: string) {
 								class="yuzu-btn-pink"
 								onclick={() => onOpenPost(nextUnread)}
 							>
-								<span>{completedCount > 0 ? t("继续攻略") : t("开始阅读")}</span>
+								<span>{completedCount > 0 ? t("继续攻略") : t("开启路线")}</span>
 								<TerminalIcon name="play" size={13} />
 							</button>
 						{/if}
@@ -251,7 +251,7 @@ function seriesSubtitle(title: string) {
 								class="yuzu-btn-blue"
 								onclick={() => onOpenInGraph(activeSeries ?? activeRoot)}
 							>
-								<span>{t("在星图中查看")}</span>
+								<span>{t("查看分支图")}</span>
 								<TerminalIcon name="graph" size={13} />
 							</button>
 						{/if}
@@ -260,7 +260,7 @@ function seriesSubtitle(title: string) {
 							class="yuzu-btn-cream"
 							onclick={() => onOpenInArchive(activeSeries ?? activeRoot)}
 						>
-							<span>{t("在档案中查看")}</span>
+							<span>{t("在回想中查看")}</span>
 							<TerminalIcon name="arrow-up-right" size={13} />
 						</button>
 					</div>
@@ -307,5 +307,9 @@ function seriesSubtitle(title: string) {
 				{/if}
 			</section>
 		</div>
+	{:else}
+		<YuzuFiligreeFrame variant="card" class="yuzu-adv-frame" style="max-width:520px; margin:2rem auto; text-align:center;">
+			<p class="yuzu-briefing-summary">{t("暂无可攻略路线，敬请期待下一段物语。")}</p>
+		</YuzuFiligreeFrame>
 	{/if}
 </div>

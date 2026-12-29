@@ -124,10 +124,10 @@ for (const prefix of ["", "en/", "ja/", "zh_TW/"]) {
 		);
 	}
 	const [lang, entrance, heading, switchLabel] = {
-		"": ["zh-CN", "欢迎登站", "文章档案", "选择语言"],
-		"en/": ["en", "Welcome aboard", "Article archive", "Choose language"],
-		"ja/": ["ja", "ようこそ", "記事アーカイブ", "言語を選択"],
-		"zh_TW/": ["zh-TW", "歡迎登站", "文章檔案", "選擇語言"],
+		"": ["zh-CN", "标题画面", "文章回想", "选择语言"],
+		"en/": ["en", "Title Screen", "Scene Load", "Choose language"],
+		"ja/": ["ja", "タイトル画面", "シーン回想", "言語を選択"],
+		"zh_TW/": ["zh-TW", "標題畫面", "文章回想", "選擇語言"],
 	}[prefix];
 	const home = await readFile(
 		resolve(production, prefix, "index.html"),

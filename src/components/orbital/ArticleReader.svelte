@@ -528,8 +528,8 @@ onDestroy(() => {
 					type="button"
 					onclick={onToggleTheme}
 					aria-label={theme === "astral"
-						? t("切换到苍穹白昼主题")
-						: t("切换到星穹夜航主题")}
+						? t("切换到晴空主题")
+						: t("切换到星夜主题")}
 				>
 					<TerminalIcon name={theme === "astral" ? "moon" : "sun"} size={16} />
 				</button>
@@ -543,7 +543,7 @@ onDestroy(() => {
 					class="reader-close vn-nvl-icon-btn"
 					type="button"
 					onclick={() => closeReader()}
-					aria-label={t("关闭阅读面板")}
+					aria-label={t("合上剧本")}
 				>
 					<TerminalIcon name="close" size={17} />
 				</button>
@@ -569,7 +569,7 @@ onDestroy(() => {
 
 				<nav
 					class="yuzu-nvl-toc-list"
-					aria-label={t("文内导航")}
+					aria-label={t("章节目录")}
 					use:readingBeacon={{ key: activeHeading, open: readerOpen }}
 				>
 					<span class="toc-tracer" aria-hidden="true"></span>
@@ -583,7 +583,7 @@ onDestroy(() => {
 							{!activeHeading ? "◆" : "◇"}
 						</span>
 						<span class="toc-number">{"00."}</span>
-						<span class="yuzu-toc-text">{t("文章开头")}</span>
+						<span class="yuzu-toc-text">{t("序幕")}</span>
 					</button>
 					{#each readerHeadings as heading, index}
 						{@const isCurrent = activeHeading === heading.slug}
@@ -665,12 +665,12 @@ onDestroy(() => {
 
 					<details class="reader-mobile-contents" bind:this={mobileContents}>
 						<summary>
-							<span>{t("文内导航")}</span>
+							<span>{t("章节目录")}</span>
 							<TerminalIcon name="chevron-right" size={15} />
 						</summary>
-						<nav aria-label={t("文内导航")}>
+						<nav aria-label={t("章节目录")}>
 							<button type="button" onclick={jumpToStart}>
-								{t("文章开头")}
+								{t("序幕")}
 							</button>
 							{#each readerHeadings as heading}
 								<button
@@ -695,19 +695,19 @@ onDestroy(() => {
 						}}
 					>
 						{#if loading}
-							<p role="status">{t("正在载入文章…")}</p>
+							<p role="status">{t("正在展开剧情剧本…")}</p>
 						{:else if failed}
 							<div role="alert" class="yuzu-reader-error">
-								<p>{t("文章暂时无法载入。")}</p>
+								<p>{t("剧本读取失败，请稍后重试。")}</p>
 								<button
 									type="button"
 									class="yuzu-btn-pink"
 									onclick={() => readerPost && open(readerPost, requestedHeading)}
 								>
-									{t("重新加载")}
+									{t("重新读取")}
 								</button>
 								<p>
-									<a href={readerPost.url}>{t("打开文章页面 ↗")}</a>
+									<a href={readerPost.url}>{t("在新窗口展开章节 ↗")}</a>
 								</p>
 							</div>
 						{:else}
@@ -751,7 +751,7 @@ onDestroy(() => {
 								class="yuzu-btn-pink"
 								onclick={() => closeReader()}
 							>
-								<span>{t("返回文章档案")}</span>
+								<span>{t("返回回想录")}</span>
 								<TerminalIcon name="arrow-left" size={14} />
 							</button>
 							{#if nextPost}

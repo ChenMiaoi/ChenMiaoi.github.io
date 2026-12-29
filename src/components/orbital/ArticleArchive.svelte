@@ -104,13 +104,13 @@ function openWithMouse(event: MouseEvent, post: ArchivePost) {
 			<span>{filterLabel}</span>
 			<button type="button" onclick={onResetFilters}>
 				<TerminalIcon name="close" size={12} />
-				<span>{t("清除筛选")}</span>
+				<span>{t("清除条件")}</span>
 			</button>
 		</div>
 	{/if}
 
 	<div class="yuzu-load-toolbar-inline">
-		<div class="yuzu-seg-group" role="tablist" aria-label={t("存档分页")}>
+		<div class="yuzu-seg-group" role="tablist" aria-label={t("存档页码")}>
 			{#each Array.from({ length: totalPages }) as _, pageIdx}
 				<button
 					type="button"
@@ -144,10 +144,10 @@ function openWithMouse(event: MouseEvent, post: ArchivePost) {
 			type="button"
 			class="yuzu-btn-cream"
 			onclick={onToggleSort}
-			aria-label={sort === "newest" ? t("最新优先") : t("最早优先")}
+			aria-label={sort === "newest" ? t("最新章节优先") : t("序章从头排序")}
 		>
 			<TerminalIcon name="sort" size={13} />
-			<span>{sort === "newest" ? t("最新优先") : t("最早优先")}</span>
+			<span>{sort === "newest" ? t("最新章节优先") : t("序章从头排序")}</span>
 		</button>
 	</div>
 
@@ -229,7 +229,7 @@ function openWithMouse(event: MouseEvent, post: ArchivePost) {
 									else onSelect(post.slug);
 								}}
 							>
-								{t("预览文章")}
+								{t("预览剧情")}
 							</button>
 						</YuzuFiligreeFrame>
 					</div>
@@ -237,9 +237,9 @@ function openWithMouse(event: MouseEvent, post: ArchivePost) {
 			</div>
 		{:else}
 			<YuzuFiligreeFrame variant="card" class="yuzu-adv-frame">
-				<p>{t("当前筛选下没有匹配的文章。")}</p>
+				<p>{t("当前还没有收录任何存档章节，静候新物语启幕。")}</p>
 				<button type="button" class="yuzu-btn-pink" onclick={onResetFilters}>
-					{t("重置筛选")}
+					{t("重置条件")}
 				</button>
 			</YuzuFiligreeFrame>
 		{/if}
@@ -293,7 +293,7 @@ function openWithMouse(event: MouseEvent, post: ArchivePost) {
 								type="button"
 								disabled={selectedIndex <= 0}
 								onclick={() => stepSelected(-1)}
-								aria-label={t("上一篇档案")}
+								aria-label={t("上一存档")}
 							>
 								<TerminalIcon name="chevron-left" size={14} />
 							</button>
@@ -304,7 +304,7 @@ function openWithMouse(event: MouseEvent, post: ArchivePost) {
 								type="button"
 								disabled={selectedIndex < 0 || selectedIndex >= posts.length - 1}
 								onclick={() => stepSelected(1)}
-								aria-label={t("下一篇档案")}
+								aria-label={t("下一存档")}
 							>
 								<TerminalIcon name="chevron-right" size={14} />
 							</button>
@@ -315,7 +315,7 @@ function openWithMouse(event: MouseEvent, post: ArchivePost) {
 							class="yuzu-btn-pink"
 							onclick={() => onOpen(selected)}
 						>
-							<span>{t("进入阅读")}</span>
+							<span>{t("开始阅读")}</span>
 							<TerminalIcon name="play" size={13} />
 						</button>
 					</div>

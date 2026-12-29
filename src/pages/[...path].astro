@@ -47,7 +47,7 @@ export async function getStaticPaths() {
 		add(`${prefix}/`, {
 			redirectTo: prefix + welcomePath,
 			filteredTarget: prefix + sectionPaths.articles,
-			label: "欢迎登站",
+			label: "标题画面",
 		});
 		add(`${prefix}/archive/`, { redirectTo: prefix + sectionPaths.articles });
 		const posts = await getRawSortedPosts(lang);

@@ -56,16 +56,16 @@ const heading =
 	post?.data.title ||
 	series.find((entry) => entry.slug === seriesSlug)?.title ||
 	{
-		articles: t("文章档案"),
-		series: t("探索路径"),
-		graph: t("知识地图"),
-		code: t("任务日志"),
-		about: t("关于我"),
+		articles: t("文章回想"),
+		series: t("剧情路线"),
+		graph: t("分支星图"),
+		code: t("开源委托"),
+		about: t("角色档案"),
 	}[section];
 const title = notFound
-	? `${t("页面未找到")} · ${siteConfig.title}`
+	? `${t("迷失在未知的剧情分支中")} · ${siteConfig.title}`
 	: initialWelcome
-		? `${t("欢迎登站")} · ${siteConfig.title}`
+		? `${t("标题画面")} · ${siteConfig.title}`
 		: `${heading} · ${siteConfig.title}`;
 const description =
 	post?.data.description ||
@@ -141,7 +141,7 @@ const fontUrls = interfaceFontUrls();
       activity={contributionActivity} initialDetails={contributionSummary(contributionDetails)} detailsUrl="/contributions.json" profile={localizedProfile}
       initialSection={section} initialSeries={seriesSlug} initialProject={projectId} localePrefix={prefix} {notFound} {initialWelcome} hasArticle={!!post} stylesheets={fontUrls.styles} />
     {post && Content && <section class="article-document">
-      <header><a href={`${prefix}/articles/`}>{t("← 返回文章档案")}</a><h1 data-pagefind-meta="title">{post.data.title}</h1></header>
+      <header><a href={`${prefix}/articles/`}>{t("← 返回回想录")}</a><h1 data-pagefind-meta="title">{post.data.title}</h1></header>
       {post.id.endsWith(".en") !== (lang === "en") || lang === "ja" || lang === "zh_TW" ? <p>{t("这篇文章暂无当前语言译文，以下为中文原文。")}</p> : null}
       <article class="reader-body" lang={post.id.endsWith(".en") ? "en" : "zh-CN"} data-reader-content data-pagefind-body><Content /></article>
       <footer><a href={licenseConfig.url}>{t("本文采用 {v0} 许可。", { v0: licenseConfig.name })}</a></footer>
