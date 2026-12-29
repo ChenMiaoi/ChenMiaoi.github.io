@@ -23,6 +23,7 @@ const label = $derived(
 	aria-label={label + " · Starry Serenade"}
 	title={label + " · Starry Serenade"}
 	aria-pressed={music.playing}
+	data-music-toggle
 	onclick={music.toggle}
 >
 	{#if reader}

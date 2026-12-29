@@ -1,6 +1,7 @@
 <script lang="ts">
 import { stageScene } from "../../features/orbital/stage";
 import { loadContributionFeed } from "../../lib/contributions/feed-cache";
+import { createSoundtrack } from "./soundtrack";
 import { provideMusic } from "./music";
 import { onMount } from "svelte";
 import type { Locale } from "../../constants/locales";
@@ -86,6 +87,7 @@ let theme = $state<"daylight" | "astral">("daylight");
 let motionEnabled = $state(true);
 
 let soundtrack: HTMLAudioElement;
+let player: ReturnType<typeof createSoundtrack>;
 let volume = $state(30);
 const volumeKey = "orbital:music-volume";
 let playing = $state(false);
@@ -108,16 +110,7 @@ provideMusic({
 		return playbackFailed;
 	},
 	toggle() {
-		if (!soundtrack.paused) {
-			soundtrack.pause();
-			return;
-		}
-		playbackFailed = false;
-		if (!soundtrack.src) soundtrack.src = "/audio/starry-serenade.mp3";
-		else if (soundtrack.error) soundtrack.load();
-		void soundtrack.play().catch((error) => {
-			if (error.name !== "AbortError") playbackFailed = true;
-		});
+		player.toggle();
 	},
 });
 
@@ -441,9 +434,15 @@ onMount(() => {
 		query = params.get("q") || "";
 	};
 
+	soundtrack.volume = volume / 100;
+	player = createSoundtrack(soundtrack, (failed) => {
+		playbackFailed = failed;
+	});
+
 	window.addEventListener("keydown", onKeyDown);
 	window.addEventListener("popstate", onPopState);
 	return () => {
+		player.destroy();
 		window.removeEventListener("keydown", onKeyDown);
 		window.removeEventListener("popstate", onPopState);
 	};
