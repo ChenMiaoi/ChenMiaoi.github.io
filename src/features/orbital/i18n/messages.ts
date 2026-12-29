@@ -1,5 +1,11 @@
 // Shared interface copy. Each message has English, Traditional Chinese and Japanese translations.
 export const messages = {
+	"正在加载委托…": ["Loading quests…", "正在載入委託…", "依頼を読み込み中…"],
+	"加载失败，点击重试": [
+		"Loading failed. Retry",
+		"載入失敗，點擊重試",
+		"読み込み失敗・再試行",
+	],
 	背景音乐音量: ["Music volume", "背景音樂音量", "BGM音量"],
 	播放背景音乐: ["Play background music", "播放背景音樂", "BGMを再生"],
 	暂停背景音乐: ["Pause background music", "暫停背景音樂", "BGMを一時停止"],

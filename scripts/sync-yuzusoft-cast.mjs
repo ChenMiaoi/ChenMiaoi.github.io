@@ -19,7 +19,7 @@ async function syncFolder(srcDir, prefix) {
 		const target = join(outDir, `${prefix}-${id}.webp`);
 		await sharp(join(srcDir, file))
 			.trim({ threshold: 4 })
-			.webp({ quality: 94, alphaQuality: 100, effort: 5 })
+			.webp({ quality: 84, alphaQuality: 95, effort: 6 })
 			.toFile(target);
 		console.log(`Synced ${prefix}-${id}.webp`);
 		count += 1;

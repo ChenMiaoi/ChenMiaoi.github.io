@@ -1,4 +1,5 @@
 <script lang="ts">
+import { stageImages } from "../../features/orbital/stage";
 import { onMount } from "svelte";
 
 interface Props {
@@ -9,22 +10,7 @@ interface Props {
 
 const { scene, theme, motionEnabled = true }: Props = $props();
 
-const bgSrc = $derived.by(() => {
-	if (scene === "flowchart") return "";
-	if (scene === "title") {
-		return theme === "daylight"
-			? "/images/yuzusoft/bg-title-day.webp"
-			: "/images/yuzusoft/bg-title-night.webp";
-	}
-	if (scene === "classroom" || scene === "cafe") {
-		return theme === "daylight"
-			? "/images/yuzusoft/bg-classroom-day.webp"
-			: "/images/yuzusoft/bg-cafe-night.webp";
-	}
-	return theme === "daylight"
-		? "/images/yuzusoft/bg-rooftop-day.webp"
-		: "/images/yuzusoft/bg-rooftop-night.webp";
-});
+const images = $derived(stageImages(scene));
 
 let canvas: HTMLCanvasElement | undefined = $state();
 let cameraEl: HTMLDivElement | undefined = $state();
@@ -382,16 +368,14 @@ $effect(() => {
 	data-theme={theme}
 	aria-hidden="true"
 >
-	{#if bgSrc}
+	{#if images}
 		<div class="yuzu-stage-camera" bind:this={cameraEl}>
-			{#key bgSrc}
-				<img
+			{#key images.daylight}
+				<div
 					class="yuzu-stage-cg"
-					src={bgSrc}
-					alt=""
-					decoding="async"
-					fetchpriority="high"
-				/>
+					style:--stage-day={`url("${images.daylight}")`}
+					style:--stage-night={`url("${images.astral}")`}
+				></div>
 			{/key}
 		</div>
 	{/if}

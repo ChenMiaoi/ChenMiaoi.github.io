@@ -67,7 +67,8 @@ blog backups and other server workloads are preserved.
 ## VPS contribution service (one-time setup)
 
 The VPS uses Nginx for static frontend files and a loopback-only Node service for
-`/contributions.json`. Pages retains a static copy at the same URL. Node 22 or newer
+`/contributions-summary.json` and `/contributions.json`. Pages serves static copies
+at the same URLs. Node 22 or newer
 must be installed at `/usr/bin/node`; building/testing locally requires Node 24.
 The runtime bundle includes all dependencies and initial public snapshots.
 
@@ -83,10 +84,17 @@ unique exact `server_name nyachen.cn;` directive, backs up the configuration und
 `/var/backups/nyachen-runtime`, tests Nginx and reloads it. Failed validation or
 reload restores the prior configuration. Nonstandard configurations without this
 unique directive are rejected for manual inspection rather than guessed.
-The snippet blocks public access to `/runtime/`, proxies the contribution feed,
-and falls back to the build snapshot when the process is unavailable. Keep any
-CDN cache rules from overriding the feed's `no-cache` header. Other hostnames and
-TLS/ACME configuration remain unchanged.
+The snippet blocks public access to `/runtime/` and proxies both contribution feeds.
+Each feed falls back to its matching build snapshot when the service is unavailable.
+The UI requests the summary when visitors open the contribution section. The full
+feed remains available for consumers that need patches and discussions.
+
+Browsers can cache both feeds for 60 seconds and shared caches for five minutes.
+The service also supports ETag revalidation. Hashed `/_fonts/` assets are immutable
+for one year. Scene images, favicons and the soundtrack use seven days because
+their URLs are stable. Check CDN rules separately for JSON cache eligibility.
+On existing hosts, update the installed Nginx snippet, test with `nginx -t` and
+reload Nginx. A site release alone does not install the new routes or headers.
 
 The next VPS deployment starts the service automatically and verifies its release.
 Later deployments restart it and roll it back if health checks fail. Rolling back

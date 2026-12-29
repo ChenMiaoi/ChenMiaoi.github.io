@@ -1,3 +1,4 @@
+import { splitContributionBody } from "../../utils/contribution-reader.ts";
 import type { ContributionDetail, ContributionDetailsSnapshot } from "./types";
 
 type SummaryRecord = Pick<
@@ -18,7 +19,7 @@ type SummaryRecord = Pick<
 // Seed counts and record ordering without embedding descriptions, patches or discussions.
 export function contributionSummary(snapshot: {
 	syncedAt: string;
-	records: readonly SummaryRecord[];
+	records: readonly (SummaryRecord & { body?: string })[];
 }): ContributionDetailsSnapshot {
 	return {
 		syncedAt: snapshot.syncedAt,
@@ -26,6 +27,7 @@ export function contributionSummary(snapshot: {
 			({
 				url,
 				kind,
+				body,
 				title,
 				author,
 				updatedAt,
@@ -48,7 +50,7 @@ export function contributionSummary(snapshot: {
 				commentsTotal,
 				references,
 				bodyHtml: "",
-				trailers: "",
+				trailers: body ? splitContributionBody(kind, body).trailers : "",
 				files: [],
 				filesComplete: false,
 				stats: null,

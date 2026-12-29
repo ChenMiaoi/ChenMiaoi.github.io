@@ -130,6 +130,22 @@ type RawDetail = Omit<
 	"bodyHtml" | "trailers" | "comments"
 > & { body: string; comments: RawComment[] };
 
+export function splitContributionBody(kind: string, body: string) {
+	const normalized = body.replace(/\r\n/g, "\n");
+	const trailerStart =
+		kind === "commit"
+			? normalized.search(
+					/^(?:Signed-off-by|Reviewed-by|Acked-by|Tested-by|Reported-by|Suggested-by|Co-developed-by|Cc|Link|Fixes):/m,
+				)
+			: -1;
+	const description =
+		trailerStart < 0 ? normalized : normalized.slice(0, trailerStart).trim();
+	return {
+		description,
+		trailers: trailerStart < 0 ? "" : normalized.slice(trailerStart),
+	};
+}
+
 export function prepareContributionDetails(snapshot: {
 	syncedAt: string;
 	records: RawDetail[];
@@ -138,21 +154,14 @@ export function prepareContributionDetails(snapshot: {
 		syncedAt: snapshot.syncedAt,
 		records: snapshot.records.map(
 			({ body, comments, ...record }): ContributionDetail => {
-				const normalized = body.replace(/\r\n/g, "\n");
-				const trailerStart =
-					record.kind === "commit"
-						? normalized.search(
-								/^(?:Signed-off-by|Reviewed-by|Acked-by|Tested-by|Reported-by|Suggested-by|Co-developed-by|Cc|Link|Fixes):/m,
-							)
-						: -1;
-				const description =
-					trailerStart < 0
-						? normalized
-						: normalized.slice(0, trailerStart).trim();
+				const { description, trailers } = splitContributionBody(
+					record.kind,
+					body,
+				);
 				return {
 					...record,
 					bodyHtml: renderContributionMarkdown(description, record.url),
-					trailers: trailerStart < 0 ? "" : normalized.slice(trailerStart),
+					trailers,
 					comments: comments.map(({ body: commentBody, ...comment }) => {
 						const bodyHtml = renderContributionMarkdown(
 							commentBody,

@@ -29,9 +29,12 @@
 .yuzu-stage-cg {
 	width: 100%;
 	height: 100%;
-	object-fit: cover;
-	object-position: center;
+	background: var(--stage-day) center / cover no-repeat;
 	animation: yuzu-cg-fadein 520ms ease both;
+}
+
+:root[data-theme="astral"] .yuzu-stage-cg {
+	background-image: var(--stage-night);
 }
 
 .yuzu-stage-backdrop.is-motion .yuzu-stage-cg {

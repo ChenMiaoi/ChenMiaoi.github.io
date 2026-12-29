@@ -94,7 +94,6 @@ function cache() {
 		}
 		client = createContributionFeedCache(async (url) => {
 			const response = await fetch(url, {
-				cache: "no-cache",
 				signal: AbortSignal.timeout(15000),
 			});
 			if (!response.ok) throw new Error("Contribution data unavailable");

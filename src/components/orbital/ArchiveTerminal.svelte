@@ -1,4 +1,6 @@
 <script lang="ts">
+import { stageScene } from "../../features/orbital/stage";
+import { loadContributionFeed } from "../../lib/contributions/feed-cache";
 import { provideMusic } from "./music";
 import { onMount } from "svelte";
 import type { Locale } from "../../constants/locales";
@@ -42,9 +44,9 @@ interface Props {
 	posts: ArchivePost[];
 	series: ArchiveSeries[];
 	projects: ContributionProject[];
-	activity: ContributionActivitySnapshot;
-	initialDetails: ContributionDetailsSnapshot;
-	detailsUrl: string;
+	initialActivity?: ContributionActivitySnapshot;
+	initialDetails?: ContributionDetailsSnapshot;
+	interfaceFonts?: string;
 	profile: ProfileConfig;
 	initialSection?: Section;
 	initialSeries?: string;
@@ -61,9 +63,9 @@ const {
 	posts,
 	series,
 	projects,
-	activity,
+	initialActivity,
 	initialDetails,
-	detailsUrl,
+	interfaceFonts,
 	profile,
 	initialSection = "articles",
 	initialSeries = "",
@@ -111,7 +113,8 @@ provideMusic({
 			return;
 		}
 		playbackFailed = false;
-		if (soundtrack.error) soundtrack.load();
+		if (!soundtrack.src) soundtrack.src = "/audio/starry-serenade.mp3";
+		else if (soundtrack.error) soundtrack.load();
 		void soundtrack.play().catch((error) => {
 			if (error.name !== "AbortError") playbackFailed = true;
 		});
@@ -137,8 +140,9 @@ let selectedSeriesSlug = $state(
 let graphFocusSeries = $state("");
 let selectedProjectId = $state(initialProject || projects[0]?.id || "");
 let contributionMode = $state<"activity" | "archive">("activity");
-let details = $state<ContributionDetailsSnapshot>(initialDetails);
-let detailsLoaded = false;
+let activity = $state.raw(initialActivity);
+let details = $state.raw(initialDetails);
+let feedFailed = $state(false);
 
 let configModal: ConfigModal | undefined = $state();
 let articleReader: ArticleReader | undefined = $state();
@@ -148,15 +152,7 @@ let searchInputEl: HTMLInputElement | undefined = $state();
 
 const rssHref = $derived(lang === "en" ? "/en/rss.xml" : "/rss.xml");
 
-const stageScene = $derived.by<
-	"title" | "rooftop" | "classroom" | "cafe" | "flowchart"
->(() => {
-	if (welcome) return "title";
-	if (section === "graph") return "flowchart";
-	if (section === "articles") return "classroom";
-	if (section === "code") return "cafe";
-	return "rooftop";
-});
+const scene = $derived(stageScene(welcome, section));
 
 const sectionBanner = $derived.by(() => {
 	switch (section) {
@@ -270,13 +266,20 @@ function toggleMotion() {
 }
 
 async function ensureContributionDetails() {
-	if (detailsLoaded || typeof fetch === "undefined") return;
-	detailsLoaded = true;
+	feedFailed = false;
 	try {
-		const res = await fetch(detailsUrl);
-		if (res.ok) details = await res.json();
-	} catch {}
+		const feed = await loadContributionFeed("/contributions-summary.json");
+		if (!feed.activity) throw new Error("Missing activity");
+		activity = feed.activity;
+		details = feed;
+	} catch {
+		feedFailed = true;
+	}
 }
+
+$effect(() => {
+	if (!welcome && section === "code") void ensureContributionDetails();
+});
 
 function navigateToSection(
 	target: Section,
@@ -289,7 +292,6 @@ function navigateToSection(
 		if (target === "graph") graphFocusSeries = options.series;
 	}
 	if (options?.project) selectedProjectId = options.project;
-	if (target === "code") void ensureContributionDetails();
 	pushUrl(
 		target === "code" && selectedProjectId
 			? `${localePrefix}/contribution/${selectedProjectId}/`
@@ -400,10 +402,6 @@ onMount(() => {
 		}
 	}
 
-	if (section === "code") {
-		void ensureContributionDetails();
-	}
-
 	const onKeyDown = (event: KeyboardEvent) => {
 		if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "k") {
 			event.preventDefault();
@@ -452,10 +450,15 @@ onMount(() => {
 });
 </script>
 
+<svelte:head>
+	{#if interfaceFonts && !welcome}
+		<link rel="stylesheet" href={interfaceFonts} />
+	{/if}
+</svelte:head>
+
 <audio
 	bind:this={soundtrack}
 	volume={volume / 100}
-	src="/audio/starry-serenade.mp3"
 	preload="none"
 	loop
 	onplay={() => (playing = true)}
@@ -469,7 +472,7 @@ onMount(() => {
 <a class="skip-link" href="#yuzu-main">{t("跳到文章")}</a>
 
 <!-- Full-Bleed Animated 2.5D Visual Novel Background Stage -->
-<YuzuAnimatedStage scene={stageScene} {theme} {motionEnabled} />
+<YuzuAnimatedStage {scene} {theme} {motionEnabled} />
 
 <div class="terminal-shell yuzu-app-shell">
 	{#if notFound}
@@ -554,7 +557,7 @@ onMount(() => {
 					onOpenPost={openPost}
 					onOpenSeries={(slug) => navigateToSection("series", { series: slug })}
 				/>
-			{:else if section === "code"}
+			{:else if section === "code" && activity && details}
 				<ContributionControl
 					{lang}
 					{projects}
@@ -568,6 +571,12 @@ onMount(() => {
 					}}
 					onModeChange={(m) => (contributionMode = m)}
 				/>
+			{:else if section === "code"}
+				{#if feedFailed}
+					<button class="yuzu-btn-cream" type="button" onclick={ensureContributionDetails}>{t("加载失败，点击重试")}</button>
+				{:else}
+					<p role="status">{t("正在加载委托…")}</p>
+				{/if}
 			{:else if section === "about"}
 				<ProfileDossier
 					{lang}

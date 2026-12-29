@@ -1,3 +1,4 @@
+import { contributionSummary } from "../../src/lib/contributions/summary.ts";
 import { createServer } from "node:http";
 import { createHash } from "node:crypto";
 import { prepareContributionDetails } from "../../src/utils/contribution-reader.ts";
@@ -12,9 +13,7 @@ export function createContributionService({
 	let running;
 	let timer;
 	let lastError = false;
-	let serialized;
-	let source;
-	let etag;
+	const responses = new Map();
 	async function refresh() {
 		if (running) return running;
 		running = (async () => {
@@ -54,22 +53,35 @@ export function createContributionService({
 			);
 			return;
 		}
-		if (path !== "/api/contributions" && path !== "/contributions.json") {
+		const summary = path === "/contributions-summary.json";
+		if (
+			!summary &&
+			path !== "/api/contributions" &&
+			path !== "/contributions.json"
+		) {
 			response.writeHead(404);
 			response.end("{}");
 			return;
 		}
 		try {
-			if (source !== store.get()) {
-				const snapshot = store.get();
-				serialized = JSON.stringify({
+			const snapshot = store.get();
+			if (responses.get(summary)?.source !== snapshot) {
+				const prepare = summary
+					? contributionSummary
+					: prepareContributionDetails;
+				const serialized = JSON.stringify({
 					version: 1,
 					activity: snapshot.activity,
-					...prepareContributionDetails(snapshot.details),
+					...prepare(snapshot.details),
 				});
-				etag = `"${createHash("sha256").update(serialized).digest("hex")}"`;
-				source = snapshot;
+				const etag = `"${createHash("sha256").update(serialized).digest("hex")}"`;
+				responses.set(summary, { source: snapshot, serialized, etag });
 			}
+			const { serialized, etag } = responses.get(summary);
+			response.setHeader(
+				"Cache-Control",
+				"public, max-age=60, s-maxage=300, stale-while-revalidate=60",
+			);
 			response.setHeader("ETag", etag);
 			if (request.headers["if-none-match"] === etag) {
 				response.writeHead(304);

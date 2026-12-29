@@ -205,6 +205,13 @@ for (const prefix of ["", "en/", "ja/", "zh_TW/"]) {
 		welcome.includes(`aria-label="${switchLabel}"`),
 		`Language switch missing: ${prefix}`,
 	);
+	assert.doesNotMatch(welcome, /<link[^>]+href="[^"]*\/interface\.css"/);
+	assert.doesNotMatch(welcome, /<audio[^>]+\bsrc=/);
+	assert.doesNotMatch(welcome, /<link[^>]+href="[^"]*bg-[^"]+\.webp"/);
+	assert.doesNotMatch(
+		welcome,
+		/&quot;(?:bodyHtml|commentsTotal|syncedAt)&quot;/,
+	);
 	const welcomeEntry = /<a\b[^>]*class="[^"]*\bportal-enter\b[^"]*"[^>]*>/.exec(
 		welcome,
 	)?.[0];
@@ -253,6 +260,21 @@ const details = JSON.parse(
 	await readFile(resolve(production, "contributions.json"), "utf8"),
 );
 assert.equal(details.version, 1);
+await access(resolve(production, "audio/starry-serenade.mp3"));
+const compact = JSON.parse(
+	await readFile(resolve(production, "contributions-summary.json"), "utf8"),
+);
+assert.deepEqual(compact.activity, details.activity);
+assert.deepEqual(
+	compact.records.map(({ url, trailers }) => [url, trailers]),
+	details.records.map(({ url, trailers }) => [url, trailers]),
+);
+assert.ok(
+	compact.records.every(
+		(record) =>
+			!record.bodyHtml && !record.comments.length && !record.files.length,
+	),
+);
 assert.ok(
 	details.activity.items.every((item) =>
 		details.records.some((record) => record.url === item.url),

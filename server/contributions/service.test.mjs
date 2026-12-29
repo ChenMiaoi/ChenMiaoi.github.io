@@ -587,6 +587,12 @@ test("HTTP feed is sanitized, validates cache, tracks updates and keeps last-goo
 	const first = await fetch(`${base}/contributions.json`);
 	const etag = first.headers.get("etag");
 	const body = await first.json();
+	const summary = await fetch(`${base}/contributions-summary.json`);
+	assert.match(summary.headers.get("cache-control"), /s-maxage=300/);
+	assert.notEqual(summary.headers.get("etag"), etag);
+	const compact = await summary.json();
+	assert.deepEqual(compact.activity, body.activity);
+	assert.equal(compact.records[0].bodyHtml, "");
 	assert.equal(body.activity.syncedAt, date);
 	assert.doesNotMatch(body.records[0].bodyHtml, /script|bad\(\)/);
 	assert.equal(
@@ -601,6 +607,8 @@ test("HTTP feed is sanitized, validates cache, tracks updates and keeps last-goo
 	assert.equal(count, 1);
 	fail = true;
 	await service.refresh();
+	const refreshed = await fetch(`${base}/contributions-summary.json`);
+	assert.equal((await refreshed.json()).activity.syncedAt, nextDate);
 	const latest = await fetch(`${base}/contributions.json`);
 	assert.notEqual(latest.headers.get("etag"), etag);
 	assert.equal((await latest.json()).activity.syncedAt, nextDate);

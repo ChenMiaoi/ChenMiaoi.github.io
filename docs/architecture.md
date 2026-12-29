@@ -31,7 +31,7 @@ rag/                           可选问答后端及生成的本地索引
 
 项目配置唯一来源是 `src/data/contribution-projects.json`。`pnpm sync:contributions` 同步本人创建或获分配的进行中 Issue / PR，也收录本人评论参与的进行中 Issue；同一条目合并参与关系并去重。`pnpm sync:contribution-details` 保存已验证的记录详情。同步失败保留旧快照。
 
-构建不联系 GitHub。GitHub Pages 从 `/contributions.json` 读取打包的快照；VPS 的同一路径由独立 Node 服务提供，活动列表和清理后的 Markdown 详情来自同一代数据。页面打开时、重新可见时及可见期间每分钟检查更新，保留当前项目、类型筛选和记录选择。
+构建不联系 GitHub。只有贡献页在 HTML 中内联活动和摘要。进入开源委托时，浏览器请求 `/contributions-summary.json`，其中保留记录排序、状态和提交尾注。完整补丁与讨论仍可通过 `/contributions.json` 读取。GitHub Pages 提供构建快照，VPS 由独立 Node 服务按同一份快照生成两个接口。
 
 `server/contributions/` 每 15 分钟发现配置项目中由作者发起或被指派的未关闭 PR / Issue，并继续跟踪已收录记录的关闭、合并和重开。不会自动回填全部历史，也不自动发现 Linux 已合并提交；提交清单仍由项目配置维护。详情没有变化时复用上次结果。GitHub 限流时按响应头退避；所有请求和校验成功后，才原子替换 `/var/lib/nyachen-contributions/snapshot.json`。数据目录独立于发布目录，首次启动才导入内置快照，升级、回滚和重启不会重置记录。
 
