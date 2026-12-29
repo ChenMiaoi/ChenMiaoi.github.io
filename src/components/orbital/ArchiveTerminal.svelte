@@ -33,6 +33,7 @@ import YuzuAnimatedStage from "../yuzusoft/YuzuAnimatedStage.svelte";
 import YuzuHeaderRibbon from "../yuzusoft/YuzuHeaderRibbon.svelte";
 import YuzuBottomHud from "../yuzusoft/YuzuBottomHud.svelte";
 import YuzuFiligreeFrame from "../yuzusoft/YuzuFiligreeFrame.svelte";
+import YuzuNowLoading from "../yuzusoft/YuzuNowLoading.svelte";
 import WelcomePortal from "./WelcomePortal.svelte";
 import ArticleArchive from "./ArticleArchive.svelte";
 import SeriesExplorer from "./SeriesExplorer.svelte";
@@ -478,7 +479,7 @@ onMount(() => {
 <a class="skip-link" href="#yuzu-main">{t("跳到文章")}</a>
 
 <!-- Full-Bleed Animated 2.5D Visual Novel Background Stage -->
-<YuzuAnimatedStage {scene} {theme} {motionEnabled} />
+<YuzuAnimatedStage {scene} {theme} {motionEnabled} loadingLabel={t("正在切换场景…")} />
 
 <div class="terminal-shell yuzu-app-shell">
 	{#if notFound}
@@ -588,7 +589,11 @@ onMount(() => {
 						{#if feedFailed}
 							<button class="yuzu-btn-cream" type="button" onclick={ensureContributionDetails}>{t("加载失败，点击重试")}</button>
 						{:else}
-							<p role="status">{t("正在展开特别事件…")}</p>
+							<YuzuNowLoading
+								label={t("正在展开特别事件…")}
+								heroine="kurumi"
+								{motionEnabled}
+							/>
 						{/if}
 					</div>
 				</section>

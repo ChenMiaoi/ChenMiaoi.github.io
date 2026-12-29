@@ -1,21 +1,62 @@
+<script module lang="ts">
+const loadedStageUrls = new Set<string>();
+</script>
+
 <script lang="ts">
 import { stageImages } from "../../features/orbital/stage";
 import { onMount } from "svelte";
+import YuzuNowLoading from "./YuzuNowLoading.svelte";
 
 interface Props {
 	scene: "title" | "rooftop" | "classroom" | "cafe" | "flowchart";
 	theme: "daylight" | "astral";
 	motionEnabled?: boolean;
+	loadingLabel?: string;
 }
 
-const { scene, theme, motionEnabled = true }: Props = $props();
+const {
+	scene,
+	theme,
+	motionEnabled = true,
+	loadingLabel = "",
+}: Props = $props();
 
 const images = $derived(stageImages(scene));
+const activeImageUrl = $derived(images ? images[theme] : "");
 
 let canvas: HTMLCanvasElement | undefined = $state();
 let cameraEl: HTMLDivElement | undefined = $state();
 let pageVisible = $state(true);
 let systemReducedMotion = $state(false);
+let sceneLoading = $state(false);
+
+$effect(() => {
+	const url = activeImageUrl;
+	if (!url || typeof window === "undefined" || loadedStageUrls.has(url)) {
+		sceneLoading = false;
+		return;
+	}
+	let active = true;
+	const timer = window.setTimeout(() => {
+		if (active) sceneLoading = true;
+	}, 120);
+	const img = new Image();
+	const finish = () => {
+		loadedStageUrls.add(url);
+		window.clearTimeout(timer);
+		if (active) sceneLoading = false;
+	};
+	img.onload = finish;
+	img.onerror = finish;
+	img.src = url;
+	if (img.complete) finish();
+	return () => {
+		active = false;
+		window.clearTimeout(timer);
+		img.onload = null;
+		img.onerror = null;
+	};
+});
 
 const shouldAnimate = $derived(
 	motionEnabled && !systemReducedMotion && pageVisible,
@@ -392,3 +433,12 @@ $effect(() => {
 	<canvas class="yuzu-stage-particles" bind:this={canvas}></canvas>
 	<div class="yuzu-stage-vignette"></div>
 </div>
+
+{#if sceneLoading && loadingLabel}
+	<YuzuNowLoading
+		variant="corner"
+		label={loadingLabel}
+		heroine="kanna"
+		motionEnabled={shouldAnimate}
+	/>
+{/if}

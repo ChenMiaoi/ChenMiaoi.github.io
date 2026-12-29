@@ -3176,12 +3176,285 @@
 	.yuzu-title-dock .yuzu-ctrl-pill:not(.music-toggle) span { display: none; }
 }
 
+/* ============================================================================
+   11. GALGAME "NOW LOADING..." INDICATOR (Yuzusoft Chibi + Satin Ribbon Bar)
+   ============================================================================ */
+
+.yuzu-loading-card {
+	max-width: 440px;
+	margin: 24px auto;
+	padding: 20px 26px;
+}
+
+.yuzu-loading-inner {
+	display: flex;
+	align-items: center;
+	gap: 18px;
+}
+
+.yuzu-loading-corner {
+	position: fixed;
+	right: 20px;
+	bottom: 66px;
+	z-index: 42;
+	display: flex;
+	align-items: center;
+	gap: 12px;
+	padding: 10px 18px 10px 12px;
+	border-radius: 20px;
+	background: linear-gradient(135deg, rgba(255, 253, 250, 0.94), rgba(255, 241, 247, 0.92));
+	border: 1.5px solid rgba(232, 118, 160, 0.45);
+	box-shadow:
+		0 10px 28px rgba(102, 72, 112, 0.16),
+		0 0 0 3px rgba(255, 255, 255, 0.72) inset;
+	backdrop-filter: blur(12px);
+	-webkit-backdrop-filter: blur(12px);
+	pointer-events: none;
+	animation: yuzu-loading-pop 0.24s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+:root[data-theme="astral"] .yuzu-loading-corner {
+	background: linear-gradient(135deg, rgba(31, 28, 56, 0.92), rgba(46, 36, 76, 0.9));
+	border-color: rgba(246, 178, 206, 0.42);
+	box-shadow:
+		0 12px 30px rgba(8, 6, 22, 0.45),
+		0 0 0 2px rgba(255, 232, 198, 0.12) inset;
+}
+
+.yuzu-loading-chibi-wrap {
+	position: relative;
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	flex-shrink: 0;
+}
+
+.yuzu-loading-chibi {
+	display: block;
+	object-fit: contain;
+	filter: drop-shadow(0 4px 8px rgba(212, 96, 140, 0.24));
+	animation: yuzu-loading-hop 1.15s ease-in-out infinite;
+	transform-origin: center bottom;
+}
+
+.yuzu-loading-shadow {
+	width: 58%;
+	height: 6px;
+	margin-top: -4px;
+	border-radius: 999px;
+	background: radial-gradient(ellipse at center, rgba(212, 96, 140, 0.28), transparent 72%);
+	animation: yuzu-loading-shadow 1.15s ease-in-out infinite;
+}
+
+.yuzu-loading-copy {
+	display: flex;
+	flex-direction: column;
+	gap: 7px;
+	min-width: 0;
+	flex: 1;
+}
+
+.yuzu-loading-wave {
+	display: inline-flex;
+	align-items: baseline;
+	font-family: "Source Serif 4 Variable", Georgia, serif;
+	font-size: 1.02rem;
+	font-weight: 700;
+	letter-spacing: 0.03em;
+	color: var(--loading-accent, #e25d8a);
+}
+
+.yuzu-loading-corner .yuzu-loading-wave {
+	font-size: 0.9rem;
+}
+
+:root[data-theme="astral"] .yuzu-loading-wave {
+	color: #ffd7e6;
+}
+
+.yuzu-loading-char {
+	display: inline-block;
+	animation: yuzu-loading-wave 1.5s ease-in-out infinite;
+	animation-delay: calc(var(--char-i, 0) * 0.065s);
+}
+
+.yuzu-loading-char.is-space {
+	width: 0.35em;
+}
+
+.yuzu-loading-star {
+	display: inline-block;
+	margin: 0 5px 0 0;
+	font-size: 0.78em;
+	color: #f4b760;
+	animation: yuzu-loading-twinkle 1.4s ease-in-out infinite;
+}
+
+.yuzu-loading-star.is-delayed {
+	margin: 0 0 0 5px;
+	animation-delay: 0.7s;
+}
+
+.yuzu-loading-track {
+	position: relative;
+	height: 7px;
+	width: 100%;
+	min-width: 150px;
+	border-radius: 999px;
+	overflow: hidden;
+	background: rgba(232, 118, 160, 0.16);
+	box-shadow: 0 1px 2px rgba(102, 72, 112, 0.1) inset;
+}
+
+.yuzu-loading-corner .yuzu-loading-track {
+	height: 5px;
+	min-width: 132px;
+}
+
+:root[data-theme="astral"] .yuzu-loading-track {
+	background: rgba(255, 224, 238, 0.14);
+}
+
+.yuzu-loading-bar {
+	position: absolute;
+	inset: 0 auto 0 0;
+	width: 44%;
+	border-radius: 999px;
+	background: linear-gradient(90deg, #ff9ac1, #ffd28d, #89c4ff, #ff9ac1);
+	background-size: 200% 100%;
+	animation:
+		yuzu-loading-slide 1.35s cubic-bezier(0.45, 0.05, 0.55, 0.95) infinite,
+		yuzu-loading-shimmer 2s linear infinite;
+}
+
+.yuzu-loading-label {
+	margin: 0;
+	font-size: 0.9rem;
+	color: var(--yuzu-ink-soft, #6a5a72);
+}
+
+.yuzu-loading-sub {
+	font-size: 0.75rem;
+	color: var(--yuzu-ink-soft, #6a5a72);
+}
+
+:root[data-theme="astral"] .yuzu-loading-label,
+:root[data-theme="astral"] .yuzu-loading-sub {
+	color: rgba(242, 234, 255, 0.78);
+}
+
+.is-static .yuzu-loading-chibi,
+.is-static .yuzu-loading-shadow,
+.is-static .yuzu-loading-char,
+.is-static .yuzu-loading-star,
+.is-static .yuzu-loading-bar,
+.yuzu-loading-corner.is-static {
+	animation: none !important;
+}
+
+.is-static .yuzu-loading-bar {
+	width: 60%;
+}
+
+@keyframes yuzu-loading-pop {
+	from {
+		opacity: 0;
+		transform: translateY(10px) scale(0.96);
+	}
+	to {
+		opacity: 1;
+		transform: translateY(0) scale(1);
+	}
+}
+
+@keyframes yuzu-loading-hop {
+	0%, 100% {
+		transform: translateY(0) rotate(-1.5deg);
+	}
+	45% {
+		transform: translateY(-7px) rotate(2deg);
+	}
+	55% {
+		transform: translateY(-7px) rotate(2deg);
+	}
+}
+
+@keyframes yuzu-loading-shadow {
+	0%, 100% {
+		transform: scaleX(1);
+		opacity: 0.85;
+	}
+	50% {
+		transform: scaleX(0.72);
+		opacity: 0.4;
+	}
+}
+
+@keyframes yuzu-loading-wave {
+	0%, 100% {
+		transform: translateY(0);
+	}
+	25% {
+		transform: translateY(-4px);
+	}
+	50% {
+		transform: translateY(0);
+	}
+}
+
+@keyframes yuzu-loading-twinkle {
+	0%, 100% {
+		opacity: 0.45;
+		transform: scale(0.85) rotate(0deg);
+	}
+	50% {
+		opacity: 1;
+		transform: scale(1.18) rotate(20deg);
+	}
+}
+
+@keyframes yuzu-loading-slide {
+	0% {
+		transform: translateX(-110%);
+	}
+	100% {
+		transform: translateX(260%);
+	}
+}
+
+@keyframes yuzu-loading-shimmer {
+	0% {
+		background-position: 0% 50%;
+	}
+	100% {
+		background-position: 200% 50%;
+	}
+}
+
+@media (max-width: 600px) {
+	.yuzu-loading-corner {
+		right: 12px;
+		bottom: 84px;
+		padding: 8px 14px 8px 10px;
+	}
+	.yuzu-loading-inner {
+		flex-direction: column;
+		text-align: center;
+	}
+}
+
 @media (prefers-reduced-motion: reduce) {
 	.yuzu-stage-cg,
 	.yuzu-stage-godrays,
 	.yuzu-stage-bokeh span,
 	.yuzu-live-sprite,
-	.yuzu-live-chibi {
+	.yuzu-live-chibi,
+	.yuzu-loading-corner,
+	.yuzu-loading-chibi,
+	.yuzu-loading-shadow,
+	.yuzu-loading-char,
+	.yuzu-loading-star,
+	.yuzu-loading-bar {
 		animation: none !important;
 	}
 }

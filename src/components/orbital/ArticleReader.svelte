@@ -6,6 +6,7 @@ import { loadArticle, loadStylesheet } from "../../lib/content/article-loader";
 import LanguageSwitcher from "./LanguageSwitcher.svelte";
 import MusicToggle from "./MusicToggle.svelte";
 import TerminalIcon from "./TerminalIcon.svelte";
+import YuzuNowLoading from "../yuzusoft/YuzuNowLoading.svelte";
 import { readingBeacon, revealOnView } from "./motion";
 import type { ArchivePost } from "./types";
 
@@ -707,7 +708,11 @@ onDestroy(() => {
 						}}
 					>
 						{#if loading}
-							<p role="status">{t("正在展开剧情剧本…")}</p>
+							<YuzuNowLoading
+								label={t("正在展开剧情剧本…")}
+								heroine={activeHeroine.id}
+								motionEnabled={!reducedMotion}
+							/>
 						{:else if failed}
 							<div role="alert" class="yuzu-reader-error">
 								<p>{t("剧本读取失败，请稍后重试。")}</p>
