@@ -24,6 +24,51 @@ test("contribution summary preserves initial record counts, status and ordering 
 	);
 });
 
+test("every project commit is selectable in the archive even without a state", () => {
+	for (const project of contributionConfig.projects) {
+		const records = projectRecords(
+			project,
+			contributionActivity,
+			contributionDetails,
+		);
+		const commits = records.filter((record) => record.kind === "commit");
+		assert.deepEqual(
+			contributionQueue(records, "archive", "commit").records,
+			commits,
+		);
+		const active = contributionQueue(records, "active", "commit");
+		assert.equal(active.kind, "all");
+		assert.equal(active.counts.commit, 0);
+	}
+});
+
+test("briefs preserve review counts and readable text without code blocks or comments", () => {
+	const original = contributionDetails.records.find(
+		(record) => record.kind === "pr",
+	);
+	const {
+		records: [record],
+	} = contributionSummary({
+		syncedAt: contributionDetails.syncedAt,
+		records: [
+			{
+				...original,
+				body:
+					"<!-- template -->\n**Fix** [issue](https://example.org) with `x`\n\n~~~c\nnoisy code\n~~~\n\n" +
+					"字".repeat(300),
+				pullRequest: {
+					reviewSummary: { approved: ["a", "b"], changesRequested: ["c"] },
+				},
+			},
+		],
+	});
+	assert.deepEqual(record.reviewCounts, { approved: 2, changesRequested: 1 });
+	assert.match(record.brief, /^Fix issue with x 字+…$/);
+	assert.equal([...record.brief].length, 200);
+	assert.equal(record.commentsTotal, original.commentsTotal);
+	assert.equal(record.comments.length, 0);
+});
+
 test("contribution requests share in-flight work and restore a complete feed across page reloads", async () => {
 	const values = new Map();
 	const storage = {

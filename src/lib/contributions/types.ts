@@ -47,6 +47,8 @@ export type ContributionFile = {
 };
 
 export type ContributionDetail = {
+	brief?: string;
+	reviewCounts?: { approved: number; changesRequested: number };
 	pullRequest?: PullRequestStatus;
 	detailVersion?: number;
 	fetchedAt?: string;

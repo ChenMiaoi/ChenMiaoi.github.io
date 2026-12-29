@@ -1,6 +1,9 @@
 <script lang="ts">
 import { stageScene } from "../../features/orbital/stage";
-import { loadContributionFeed } from "../../lib/contributions/feed-cache";
+import {
+	cachedContributionFeed,
+	loadContributionFeed,
+} from "../../lib/contributions/feed-cache";
 import { createSoundtrack } from "./soundtrack";
 import { provideMusic } from "./music";
 import { onMount } from "svelte";
@@ -45,8 +48,6 @@ interface Props {
 	posts: ArchivePost[];
 	series: ArchiveSeries[];
 	projects: ContributionProject[];
-	initialActivity?: ContributionActivitySnapshot;
-	initialDetails?: ContributionDetailsSnapshot;
 	interfaceFonts?: string;
 	profile: ProfileConfig;
 	initialSection?: Section;
@@ -64,8 +65,6 @@ const {
 	posts,
 	series,
 	projects,
-	initialActivity,
-	initialDetails,
 	interfaceFonts,
 	profile,
 	initialSection = "articles",
@@ -132,9 +131,9 @@ let selectedSeriesSlug = $state(
 );
 let graphFocusSeries = $state("");
 let selectedProjectId = $state(initialProject || projects[0]?.id || "");
-let contributionMode = $state<"activity" | "archive">("activity");
-let activity = $state.raw(initialActivity);
-let details = $state.raw(initialDetails);
+const feedUrl = "/contributions-summary.json";
+let activity = $state.raw<ContributionActivitySnapshot>();
+let details = $state.raw<ContributionDetailsSnapshot>();
 let feedFailed = $state(false);
 
 let configModal: ConfigModal | undefined = $state();
@@ -261,7 +260,12 @@ function toggleMotion() {
 async function ensureContributionDetails() {
 	feedFailed = false;
 	try {
-		const feed = await loadContributionFeed("/contributions-summary.json");
+		const cached = cachedContributionFeed(feedUrl);
+		if (cached?.activity) {
+			activity = cached.activity;
+			details = cached;
+		}
+		const feed = await loadContributionFeed(feedUrl);
 		if (!feed.activity) throw new Error("Missing activity");
 		activity = feed.activity;
 		details = feed;
@@ -428,7 +432,8 @@ onMount(() => {
 		welcome = isWelcome;
 		section = loc.section;
 		if (loc.series) selectedSeriesSlug = loc.series;
-		if (loc.contributionProject) selectedProjectId = loc.contributionProject;
+		if (loc.section === "code")
+			selectedProjectId = loc.contributionProject || projects[0]?.id || "";
 		category = params.get("category") || "";
 		tag = params.get("tag") || "";
 		query = params.get("q") || "";
@@ -557,25 +562,34 @@ onMount(() => {
 					onOpenSeries={(slug) => navigateToSection("series", { series: slug })}
 				/>
 			{:else if section === "code" && activity && details}
-				<ContributionControl
-					{lang}
-					{projects}
-					{activity}
-					{details}
-					selectedProjectId={selectedProjectId}
-					mode={contributionMode}
-					onSelectProject={(id) => {
-						selectedProjectId = id;
-						pushUrl(`${localePrefix}/contribution/${id}/`);
-					}}
-					onModeChange={(m) => (contributionMode = m)}
-				/>
+				{#key selectedProjectId}
+					<ContributionControl
+						{lang}
+						{projects}
+						{activity}
+						{details}
+						selectedProjectId={selectedProjectId}
+						onSelectProject={(id) => {
+							selectedProjectId = id;
+							pushUrl(`${localePrefix}/contribution/${id}/`);
+						}}
+					/>
+				{/key}
 			{:else if section === "code"}
-				{#if feedFailed}
-					<button class="yuzu-btn-cream" type="button" onclick={ensureContributionDetails}>{t("加载失败，点击重试")}</button>
-				{:else}
-					<p role="status">{t("正在加载委托…")}</p>
-				{/if}
+				<section class="source-dock" aria-label={t("开源委托")}>
+					<div class="mission-control">
+						<nav class="yuzu-guild-grid" aria-label={t("开源仓库")}>
+							{#each projects as project}
+								<a class="yuzu-guild-banner" href={`${localePrefix}/contribution/${project.id}/`}>{project.name}</a>
+							{/each}
+						</nav>
+						{#if feedFailed}
+							<button class="yuzu-btn-cream" type="button" onclick={ensureContributionDetails}>{t("加载失败，点击重试")}</button>
+						{:else}
+							<p role="status">{t("正在加载委托…")}</p>
+						{/if}
+					</div>
+				</section>
 			{:else if section === "about"}
 				<ProfileDossier
 					{lang}

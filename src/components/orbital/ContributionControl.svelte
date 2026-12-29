@@ -21,9 +21,7 @@ interface Props {
 	activity: ContributionActivitySnapshot;
 	details: ContributionDetailsSnapshot;
 	selectedProjectId: string;
-	mode: "activity" | "archive";
 	onSelectProject: (projectId: string) => void;
-	onModeChange: (mode: "activity" | "archive") => void;
 }
 
 const {
@@ -32,9 +30,7 @@ const {
 	activity,
 	details,
 	selectedProjectId,
-	mode,
 	onSelectProject,
-	onModeChange,
 }: Props = $props();
 
 const t = $derived(createTranslations(lang).t);
@@ -54,6 +50,10 @@ type UnifiedRecord = {
 	isMerged: boolean;
 	url: string;
 	summary: string;
+	trailers?: string;
+	comments?: number;
+	review?: string;
+	relations: string;
 };
 
 function repoSlug(repositoryUrl?: string) {
@@ -75,6 +75,22 @@ const projectSourceRecords = $derived(
 	activeProject ? projectRecords(activeProject, activity, details) : [],
 );
 
+const archiveCount = $derived(
+	contributionQueue(projectSourceRecords, "archive").counts.all,
+);
+
+let chosenMode = $state<"activity" | "archive">();
+const activeCount = $derived(
+	contributionQueue(projectSourceRecords, "active").counts.all,
+);
+const mode = $derived(
+	chosenMode ?? (activeCount || !archiveCount ? "activity" : "archive"),
+);
+function onModeChange(next: "activity" | "archive") {
+	chosenMode = next;
+	kindFilter = "all";
+}
+
 const activeQueue = $derived(
 	contributionQueue(
 		projectSourceRecords,
@@ -83,14 +99,11 @@ const activeQueue = $derived(
 	),
 );
 
-const archiveCount = $derived(
-	contributionQueue(projectSourceRecords, "archive").counts.all,
-);
-
 const filteredRecords = $derived.by<UnifiedRecord[]>(() => {
 	if (!activeProject) return [];
 	return activeQueue.records.map((item) => {
 		const detail = item.url ? detailByUrl.get(item.url) : undefined;
+		const review = detail?.reviewCounts;
 		const url =
 			item.url ||
 			item.discussionUrl ||
@@ -102,7 +115,9 @@ const filteredRecords = $derived.by<UnifiedRecord[]>(() => {
 				? t("已合并")
 				: item.state === "closed"
 					? t("已关闭")
-					: t("进行中");
+					: item.state === "draft"
+						? t("草稿")
+						: t("进行中");
 		return {
 			key: `${activeProject.id}:${item.id}`,
 			projectId: activeProject.id,
@@ -120,7 +135,31 @@ const filteredRecords = $derived.by<UnifiedRecord[]>(() => {
 				item.state === "merged" ||
 				item.state === "closed",
 			url,
-			summary: detail?.trailers || "",
+			summary: detail?.brief || t("暂无正文说明"),
+			trailers: detail?.trailers,
+			comments: detail?.commentsTotal,
+			review: review
+				? [
+						review.approved ? t("{v0} 人批准", { v0: review.approved }) : "",
+						review.changesRequested
+							? t("{v0} 人要求修改", { v0: review.changesRequested })
+							: "",
+					]
+						.filter(Boolean)
+						.join(" · ") || t("无批准记录")
+				: undefined,
+			relations: (item.relations ?? [])
+				.map(
+					(role) =>
+						({
+							author: t("发起"),
+							assignee: t("受指派"),
+							commenter: t("参与讨论"),
+							reviewer: t("代码评审"),
+						})[role],
+				)
+				.filter(Boolean)
+				.join(" · "),
 		};
 	});
 });
@@ -175,10 +214,7 @@ function projectStats(project: ContributionProject) {
 					class:is-selected={isSelected}
 					data-topic={topic}
 					aria-selected={isSelected}
-					onclick={() => {
-						onSelectProject(project.id);
-						kindFilter = "all";
-					}}
+					onclick={() => onSelectProject(project.id)}
 				>
 					{#if isSelected}
 						<span class="yuzu-guild-ribbon" aria-hidden="true">{"ACTIVE ★"}</span>
@@ -241,7 +277,7 @@ function projectStats(project: ContributionProject) {
 							aria-selected={mode === "activity"}
 							onclick={() => onModeChange("activity")}
 						>
-							{t("进行中委托")}
+							{t("进行中委托")} ({activeCount})
 						</button>
 						<button
 							type="button"
@@ -251,7 +287,7 @@ function projectStats(project: ContributionProject) {
 							aria-selected={mode === "archive"}
 							onclick={() => onModeChange("archive")}
 						>
-							{t("已结委托")}
+							{t("已结委托")} ({archiveCount})
 						</button>
 					</div>
 
@@ -262,15 +298,17 @@ function projectStats(project: ContributionProject) {
 							["issue", "Issue"],
 							["commit", "Commit"],
 						] as const as [val, label]}
-							<button
-								type="button"
-								class="yuzu-seg-btn"
-								class:is-blue-active={kindFilter === val}
-								aria-pressed={kindFilter === val}
-								onclick={() => (kindFilter = val)}
-							>
-								{label}
-							</button>
+							{#if val !== "commit" || mode === "archive"}
+								<button
+									type="button"
+									class="yuzu-seg-btn"
+									class:is-blue-active={activeQueue.kind === val}
+									aria-pressed={activeQueue.kind === val}
+									onclick={() => (kindFilter = val)}
+								>
+									{label} ({activeQueue.counts[val]})
+								</button>
+							{/if}
 						{/each}
 					</div>
 				</div>
@@ -308,12 +346,9 @@ function projectStats(project: ContributionProject) {
 							<button
 								type="button"
 								class="yuzu-btn-cream"
-								onclick={() => {
-									onModeChange("archive");
-									kindFilter = "all";
-								}}
+								onclick={() => onModeChange("archive")}
 							>
-								<span>{t("已结委托")}</span>
+								<span>{t("已结委托")} ({archiveCount})</span>
 								<TerminalIcon name="chevron-right" size={13} />
 							</button>
 						{/if}
@@ -356,11 +391,23 @@ function projectStats(project: ContributionProject) {
 								<dt>{t("更新日期")}</dt>
 								<dd>{activeRecord.dateLabel || "—"}</dd>
 							</div>
+							{#if activeRecord.kind !== "commit"}
+								<div><dt>{t("评论数")}</dt><dd>{activeRecord.comments ?? "—"}</dd></div>
+								{#if activeRecord.relations}
+									<div><dt>{t("参与方式")}</dt><dd>{activeRecord.relations}</dd></div>
+								{/if}
+								{#if activeRecord.kind === "pr"}
+									<div><dt>{t("代码评审")}</dt><dd>{activeRecord.review ?? t("评审暂不可用")}</dd></div>
+								{/if}
+							{/if}
 						</dl>
 
 						<p class="yuzu-briefing-summary">
-							{activeRecord.summary || HEROINE_CAST.kurumi.quote}
+							{activeRecord.summary}
 						</p>
+						{#if activeRecord.trailers}
+							<p class="yuzu-briefing-summary yuzu-trailers">{activeRecord.trailers}</p>
+						{/if}
 					</div>
 
 					<div class="yuzu-briefing-foot">

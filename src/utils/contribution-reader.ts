@@ -130,6 +130,29 @@ type RawDetail = Omit<
 	"bodyHtml" | "trailers" | "comments"
 > & { body: string; comments: RawComment[] };
 
+// Read inline text only. Rendering the full Markdown would also highlight every patch.
+export function contributionBrief(body: string) {
+	const text = markdown
+		.parse(body.replace(/<!--[\s\S]*?-->/g, ""), {})
+		.filter((token) => token.type === "inline")
+		.map((token) =>
+			(token.children ?? [])
+				.map((child) => {
+					if (child.type === "text" || child.type === "code_inline")
+						return child.content;
+					return child.type.endsWith("break") ? " " : "";
+				})
+				.join(""),
+		)
+		.join(" ")
+		.replace(/\s+/g, " ")
+		.trim();
+	const chars = Array.from(text);
+	return chars.length > 200
+		? `${chars.slice(0, 199).join("").trimEnd()}…`
+		: text;
+}
+
 export function splitContributionBody(kind: string, body: string) {
 	const normalized = body.replace(/\r\n/g, "\n");
 	const trailerStart =

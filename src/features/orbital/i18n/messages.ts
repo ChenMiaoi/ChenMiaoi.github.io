@@ -1,5 +1,7 @@
 // Shared interface copy. Each message has English, Traditional Chinese and Japanese translations.
 export const messages = {
+	暂无正文说明: ["No description provided", "暫無正文說明", "説明はありません"],
+	评论数: ["Comments", "評論數", "コメント数"],
 	"正在加载委托…": ["Loading quests…", "正在載入委託…", "依頼を読み込み中…"],
 	"加载失败，点击重试": [
 		"Loading failed. Retry",

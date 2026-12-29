@@ -13,7 +13,7 @@ export type ContributionKindFilter = "all" | "pr" | "issue" | "commit";
 export type ContributionQueue = "active" | "archive";
 
 export function contributionQueue<
-	T extends { kind: Exclude<ContributionKindFilter, "all">; state: string },
+	T extends { kind: Exclude<ContributionKindFilter, "all">; state?: string },
 >(
 	records: T[],
 	queue: ContributionQueue,
@@ -21,9 +21,11 @@ export function contributionQueue<
 ) {
 	const selectedKind = queue === "active" && kind === "commit" ? "all" : kind;
 	const queued = records.filter((record) =>
-		queue === "active"
-			? record.state === "open" || record.state === "draft"
-			: ["merged", "closed", "commit"].includes(record.state),
+		record.kind === "commit"
+			? queue === "archive"
+			: queue === "active"
+				? record.state === "open" || record.state === "draft"
+				: record.state === "merged" || record.state === "closed",
 	);
 	const counts = {
 		all: queued.length,

@@ -10,6 +10,7 @@
 		"build:rag": "pnpm build",
 		"build:vps": "node scripts/build-vps.mjs",
 		"test:server": "node --test server/contributions/*.test.mjs",
+		"sync:snapshot": "node scripts/import-contribution-snapshot.mjs",
 		"sync:contributions": "node scripts/sync-contribution-activity.mjs",
 		"sync:contribution-details": "node scripts/sync-contribution-details.mjs",
 		"start:rag": "node rag/server.mjs",

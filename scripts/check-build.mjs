@@ -110,6 +110,10 @@ for (const prefix of ["", "en/", "ja/", "zh_TW/"]) {
 		"utf8",
 	);
 	assert.match(controlPage, /class="mission-control"/);
+	assert.doesNotMatch(
+		controlPage,
+		/&quot;(?:commentsTotal|syncedAt|bodyHtml)&quot;/,
+	);
 	assert.doesNotMatch(controlPage, /data-archive-redirect/);
 	for (const project of ["linux", "llvm-project", "cargo"]) {
 		const projectPage = await readFile(
@@ -117,6 +121,10 @@ for (const prefix of ["", "en/", "ja/", "zh_TW/"]) {
 			"utf8",
 		);
 		assert.match(projectPage, /class="source-dock"/);
+		assert.doesNotMatch(
+			projectPage,
+			/&quot;(?:commentsTotal|syncedAt|bodyHtml)&quot;/,
+		);
 		assert.ok(
 			projectPage.includes(
 				`href="https://nyachen.cn/${prefix}contribution/${project}/"`,

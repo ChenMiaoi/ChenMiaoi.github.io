@@ -2198,6 +2198,7 @@
 }
 
 .yuzu-quest-row {
+	flex-shrink: 0;
 	display: flex;
 	align-items: center;
 	justify-content: space-between;
@@ -2309,6 +2310,20 @@
 
 :root[data-theme="astral"] .yuzu-briefing-kicker {
 	color: var(--yuzu-gold);
+}
+
+.yuzu-briefing-head h2,
+.yuzu-briefing-summary {
+	overflow-wrap: anywhere;
+}
+
+.yuzu-trailers {
+	white-space: pre-line;
+}
+
+.yuzu-quest-header .yuzu-seg-group {
+	flex-wrap: wrap;
+	border-radius: 18px;
 }
 
 .yuzu-briefing-head h2 {
@@ -3090,6 +3105,16 @@
 	.yuzu-load-heroine-col { display: none; }
 }
 
+@media (max-width: 1024px), (max-aspect-ratio: 4/5) {
+	.source-dock { overflow-y: auto; }
+	.mission-control { flex: none; overflow: visible; }
+	.yuzu-quest-workspace { flex: none; }
+	.yuzu-quest-list { max-height: 42svh; flex: auto; }
+	.yuzu-briefing-body { flex: auto; }
+	.yuzu-quest-log, .yuzu-briefing-card { min-width: 0; }
+	.yuzu-quest-header .yuzu-seg-btn { padding-inline: 7px; }
+}
+
 @media (max-width: 1024px) {
 	.yuzu-load-stage,
 	.yuzu-routes-stage,
@@ -3105,6 +3130,7 @@
 }
 
 @media (max-width: 860px) {
+	.source-dock { flex: none; overflow: visible; }
 	.yuzu-app-shell,
 	.yuzu-title-screen {
 		height: auto;

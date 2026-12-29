@@ -10,11 +10,6 @@ import {
 	licenseConfig,
 } from "../../config";
 import {
-	contributionActivity,
-	contributionDetails,
-} from "../../lib/contributions/snapshots";
-import { contributionSummary } from "../../lib/contributions/summary";
-import {
 	LOCALES,
 	LOCALE_PREFIX,
 	htmlLang,
@@ -140,8 +135,6 @@ const fontUrls = interfaceFontUrls();
   </head>
   <body class="orbital-site" data-article-path={post ? Astro.url.pathname : undefined} data-article-fonts={post ? "" : undefined}>
     <ArchiveTerminal client:load {lang} {posts} {series} projects={contributionConfig.projects}
-      initialActivity={section === "code" ? contributionActivity : undefined}
-      initialDetails={section === "code" ? contributionSummary(contributionDetails) : undefined}
       interfaceFonts={initialWelcome ? fontUrls.interface : undefined} profile={localizedProfile}
       initialSection={section} initialSeries={seriesSlug} initialProject={projectId} localePrefix={prefix} {notFound} {initialWelcome} hasArticle={!!post} stylesheets={fontUrls.styles} />
     {post && Content && <section class="article-document">
