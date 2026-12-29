@@ -36,7 +36,7 @@ const {
 const t = $derived(createTranslations(lang).t);
 
 const navItems = $derived<Array<{ id: Section; en: string; label: string }>>([
-	{ id: "code", en: "EXTRA", label: t("开源委托") },
+	{ id: "code", en: "EXTRA", label: t("特别事件") },
 	{ id: "articles", en: "LOAD", label: t("文章回想") },
 	{ id: "series", en: "ROUTES", label: t("剧情路线") },
 	{ id: "graph", en: "FLOWCHART", label: t("分支星图") },

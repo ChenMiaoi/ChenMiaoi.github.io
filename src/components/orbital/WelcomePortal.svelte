@@ -201,7 +201,7 @@ function handleContinue() {
 				<span class="yuzu-menu-label">
 					<span class="yuzu-menu-en" aria-hidden="true">{"EXTRA"}</span>
 					<span aria-hidden="true">·</span>
-					<span class="yuzu-menu-zh">{t("开源委托")}</span>
+					<span class="yuzu-menu-zh">{t("特别事件")}</span>
 				</span>
 				<span class="yuzu-menu-spark" aria-hidden="true">✦</span>
 			</a>

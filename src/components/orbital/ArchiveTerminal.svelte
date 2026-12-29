@@ -155,7 +155,7 @@ const sectionBanner = $derived.by(() => {
 		case "graph":
 			return { code: "FLOWCHART", title: t("分支星图") };
 		case "code":
-			return { code: "EXTRA QUESTS", title: t("开源委托") };
+			return { code: "EXTRA EVENTS", title: t("特别事件") };
 		case "about":
 			return { code: "CHARACTER", title: t("角色档案") };
 	}
@@ -576,7 +576,7 @@ onMount(() => {
 					/>
 				{/key}
 			{:else if section === "code"}
-				<section class="source-dock" aria-label={t("开源委托")}>
+				<section class="source-dock" aria-label={t("特别事件")}>
 					<div class="mission-control">
 						<nav class="yuzu-guild-grid" aria-label={t("开源仓库")}>
 							{#each projects as project}
@@ -586,7 +586,7 @@ onMount(() => {
 						{#if feedFailed}
 							<button class="yuzu-btn-cream" type="button" onclick={ensureContributionDetails}>{t("加载失败，点击重试")}</button>
 						{:else}
-							<p role="status">{t("正在加载委托…")}</p>
+							<p role="status">{t("正在展开特别事件…")}</p>
 						{/if}
 					</div>
 				</section>

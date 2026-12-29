@@ -198,7 +198,7 @@ function formatPeriod(start?: string, end?: string) {
 					</button>
 					<button type="button" class="yuzu-link-pill" onclick={onOpenContributions}>
 						<TerminalIcon name="code" size={13} />
-						<span>{t("开源委托")}</span>
+						<span>{t("特别事件")}</span>
 					</button>
 				</div>
 

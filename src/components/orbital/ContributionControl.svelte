@@ -200,7 +200,7 @@ function projectStats(project: ContributionProject) {
 </script>
 
 <div class="source-dock">
-	<section class="mission-control" aria-label={t("开源委托")}>
+	<section class="mission-control" aria-label={t("特别事件")}>
 		<div class="yuzu-guild-grid" role="tablist" aria-label={t("开源仓库")}>
 			{#each projects as project, idx (project.id)}
 				{@const topic = projectTopic(project.id)}
@@ -266,7 +266,7 @@ function projectStats(project: ContributionProject) {
 		<div class="yuzu-quest-workspace">
 			<YuzuFiligreeFrame variant="card" class="yuzu-quest-log">
 				<div class="yuzu-quest-header">
-					<span class="yuzu-quest-title" aria-hidden="true">{"QUEST LOG"}</span>
+					<span class="yuzu-quest-title" aria-hidden="true">{"EVENT LOG"}</span>
 
 					<div class="yuzu-seg-group" role="tablist" aria-label={t("记录模式")}>
 						<button
@@ -277,7 +277,7 @@ function projectStats(project: ContributionProject) {
 							aria-selected={mode === "activity"}
 							onclick={() => onModeChange("activity")}
 						>
-							{t("进行中委托")} ({activeCount})
+							{t("发生中")} ({activeCount})
 						</button>
 						<button
 							type="button"
@@ -287,7 +287,7 @@ function projectStats(project: ContributionProject) {
 							aria-selected={mode === "archive"}
 							onclick={() => onModeChange("archive")}
 						>
-							{t("已结委托")} ({archiveCount})
+							{t("已收录")} ({archiveCount})
 						</button>
 					</div>
 
@@ -341,14 +341,14 @@ function projectStats(project: ContributionProject) {
 							</span>
 						</button>
 					{:else}
-						<p class="yuzu-briefing-summary">{t("当前条件下暂无委托记录。")}</p>
+						<p class="yuzu-briefing-summary">{t("当前条件下暂无已触发的特别事件。")}</p>
 						{#if mode === "activity" && archiveCount > 0}
 							<button
 								type="button"
 								class="yuzu-btn-cream"
 								onclick={() => onModeChange("archive")}
 							>
-								<span>{t("已结委托")} ({archiveCount})</span>
+								<span>{t("已收录")} ({archiveCount})</span>
 								<TerminalIcon name="chevron-right" size={13} />
 							</button>
 						{/if}
@@ -368,8 +368,8 @@ function projectStats(project: ContributionProject) {
 
 				{#if activeRecord}
 					<div class="yuzu-briefing-head">
-						<span class="yuzu-briefing-kicker" aria-hidden="true">{"BRIEFING // "}</span>
-						<span class="yuzu-briefing-kicker">{t("委托简报")}</span>
+						<span class="yuzu-briefing-kicker" aria-hidden="true">{"EVENT // "}</span>
+						<span class="yuzu-briefing-kicker">{t("事件笔记")}</span>
 						<h2>{activeRecord.title}</h2>
 					</div>
 
@@ -434,8 +434,8 @@ function projectStats(project: ContributionProject) {
 					</div>
 				{:else}
 					<div class="yuzu-briefing-head">
-						<span class="yuzu-briefing-kicker" aria-hidden="true">{"BRIEFING"}</span>
-						<h2>{activeProject?.name ?? t("开源任务")}</h2>
+						<span class="yuzu-briefing-kicker" aria-hidden="true">{"EVENT"}</span>
+						<h2>{activeProject?.name ?? t("特别事件")}</h2>
 					</div>
 					<p class="yuzu-briefing-summary">{HEROINE_CAST.kurumi.quote}</p>
 				{/if}
