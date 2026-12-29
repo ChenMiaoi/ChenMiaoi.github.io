@@ -4,6 +4,7 @@ import { useTranslations } from "../../features/orbital/i18n/context";
 import { heroineForArticle } from "../../features/orbital/yuzusoft-cast";
 import { loadArticle, loadStylesheet } from "../../lib/content/article-loader";
 import LanguageSwitcher from "./LanguageSwitcher.svelte";
+import MusicToggle from "./MusicToggle.svelte";
 import TerminalIcon from "./TerminalIcon.svelte";
 import { readingBeacon, revealOnView } from "./motion";
 import type { ArchivePost } from "./types";
@@ -494,6 +495,7 @@ onDestroy(() => {
 			</div>
 
 			<div class="vn-nvl-controls">
+				<MusicToggle reader />
 				<span
 					class="reader-header-progress vn-progress-ring"
 					style={`--progress:${Math.round(readingProgress)}%`}

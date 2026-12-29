@@ -1,5 +1,13 @@
 // Shared interface copy. Each message has English, Traditional Chinese and Japanese translations.
 export const messages = {
+	背景音乐音量: ["Music volume", "背景音樂音量", "BGM音量"],
+	播放背景音乐: ["Play background music", "播放背景音樂", "BGMを再生"],
+	暂停背景音乐: ["Pause background music", "暫停背景音樂", "BGMを一時停止"],
+	"播放失败，点击重试": [
+		"Playback failed. Retry",
+		"播放失敗，點擊重試",
+		"再生失敗・再試行",
+	],
 	星穹: ["Astral", "星穹", "星穹"],
 	白昼: ["Daylight", "白晝", "白昼"],
 	切换主题: ["Switch theme", "切換主題", "テーマを切り替え"],

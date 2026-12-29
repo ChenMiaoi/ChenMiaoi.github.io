@@ -3126,6 +3126,27 @@
 	.yuzu-aff-grid { grid-template-columns: 1fr; }
 }
 
+@media (max-width: 1024px) {
+	.yuzu-ribbon-brand,
+	.yuzu-topbar-controls kbd,
+	.yuzu-topbar-controls .yuzu-ctrl-theme span {
+		display: none;
+	}
+}
+
+@media (max-width: 600px) {
+	.yuzu-title-credit div,
+	.yuzu-topbar-controls .yuzu-ctrl-pill:not([aria-pressed]) span {
+		display: none;
+	}
+	.yuzu-title-credit { padding: 4px; }
+	.yuzu-title-dock,
+	.yuzu-topbar-controls { gap: 5px; }
+	.yuzu-topbar-controls { margin-inline: auto; }
+	.yuzu-ctrl-pill { padding: 0 9px; }
+	.yuzu-title-dock .yuzu-ctrl-pill:not(.music-toggle) span { display: none; }
+}
+
 @media (prefers-reduced-motion: reduce) {
 	.yuzu-stage-cg,
 	.yuzu-stage-godrays,

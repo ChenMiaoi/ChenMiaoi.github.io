@@ -1,4 +1,5 @@
 <script lang="ts">
+import { provideMusic } from "./music";
 import { onMount } from "svelte";
 import type { Locale } from "../../constants/locales";
 import type { Section } from "../../lib/content/navigation";
@@ -81,6 +82,41 @@ let welcome = $state(initialWelcome);
 let section = $state<Section>(initialSection);
 let theme = $state<"daylight" | "astral">("daylight");
 let motionEnabled = $state(true);
+
+let soundtrack: HTMLAudioElement;
+let volume = $state(30);
+const volumeKey = "orbital:music-volume";
+let playing = $state(false);
+let playbackFailed = $state(false);
+
+provideMusic({
+	get volume() {
+		return volume;
+	},
+	setVolume(value) {
+		volume = value;
+		try {
+			localStorage.setItem(volumeKey, String(volume));
+		} catch {}
+	},
+	get playing() {
+		return playing;
+	},
+	get failed() {
+		return playbackFailed;
+	},
+	toggle() {
+		if (!soundtrack.paused) {
+			soundtrack.pause();
+			return;
+		}
+		playbackFailed = false;
+		if (soundtrack.error) soundtrack.load();
+		void soundtrack.play().catch((error) => {
+			if (error.name !== "AbortError") playbackFailed = true;
+		});
+	},
+});
 
 let category = $state("");
 let tag = $state("");
@@ -332,6 +368,10 @@ onMount(() => {
 	hydrateVnProgress();
 
 	try {
+		const savedVolume = localStorage.getItem(volumeKey);
+		if (savedVolume && /^(100|[1-9]?\d)$/.test(savedVolume)) {
+			volume = Number(savedVolume);
+		}
 		const savedTheme = localStorage.getItem("orbital:theme");
 		applyTheme(savedTheme === "astral" ? "astral" : "daylight");
 		systemReducedMotion = window.matchMedia(
@@ -411,6 +451,20 @@ onMount(() => {
 	};
 });
 </script>
+
+<audio
+	bind:this={soundtrack}
+	volume={volume / 100}
+	src="/audio/starry-serenade.mp3"
+	preload="none"
+	loop
+	onplay={() => (playing = true)}
+	onpause={() => (playing = false)}
+	onerror={() => {
+		playing = false;
+		playbackFailed = true;
+	}}
+></audio>
 
 <a class="skip-link" href="#yuzu-main">{t("跳到文章")}</a>
 

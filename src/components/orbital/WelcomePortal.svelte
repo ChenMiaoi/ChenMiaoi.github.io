@@ -4,6 +4,7 @@ import type { Locale } from "../../constants/locales";
 import type { Section } from "../../lib/content/navigation";
 import { createTranslations } from "../../features/orbital/i18n";
 import { vnProgress } from "../../features/orbital/vn-progress";
+import MusicToggle from "./MusicToggle.svelte";
 import TerminalIcon from "./TerminalIcon.svelte";
 
 interface Props {
@@ -247,6 +248,7 @@ function handleContinue() {
 		</button>
 
 		<div class="yuzu-title-dock">
+			<MusicToggle />
 			<button
 				type="button"
 				class="yuzu-ctrl-pill"

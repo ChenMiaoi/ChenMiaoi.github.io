@@ -3,6 +3,7 @@ import type { Snippet } from "svelte";
 import type { Locale } from "../../constants/locales";
 import { createTranslations } from "../../features/orbital/i18n";
 import { siteConfig } from "../../config";
+import MusicToggle from "../orbital/MusicToggle.svelte";
 import TerminalIcon from "../orbital/TerminalIcon.svelte";
 
 interface Props {
@@ -56,6 +57,7 @@ const t = $derived(createTranslations(lang).t);
 	{/if}
 
 	<div class="yuzu-topbar-controls">
+		<MusicToggle />
 		<button
 			type="button"
 			class="yuzu-ctrl-pill"
@@ -93,6 +95,7 @@ const t = $derived(createTranslations(lang).t);
 			type="button"
 			class="yuzu-ctrl-pill yuzu-ctrl-back"
 			onclick={onReturnTitle}
+			aria-label={t("返回标题")}
 		>
 			<span>{t("返回标题")}</span>
 			<TerminalIcon name="arrow-left" size={13} />
